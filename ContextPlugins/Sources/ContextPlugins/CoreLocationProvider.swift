@@ -46,7 +46,7 @@ public final class CoreLocationProvider: NSObject, LocationProviding, CLLocation
 
     private var isAuthorized: Bool {
         let status = manager.authorizationStatus
-        return status == .authorizedWhenInUse || status == .authorizedAlways
+        return status != .notDetermined && status != .denied && status != .restricted
     }
 
     nonisolated public func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
