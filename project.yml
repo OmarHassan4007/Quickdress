@@ -12,8 +12,6 @@ packages:
     path: CapturePlugins
   ContextPlugins:
     path: ContextPlugins
-  RecommenderPlugins:
-    path: RecommenderPlugins
 targets:
   Quickdress:
     type: application
@@ -25,7 +23,6 @@ targets:
       - package: StoragePlugins
       - package: CapturePlugins
       - package: ContextPlugins
-      - package: RecommenderPlugins
     scheme:
       testTargets:
         - QuickdressTests
