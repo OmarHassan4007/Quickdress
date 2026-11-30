@@ -86,6 +86,8 @@ struct TagView: View {
     let text: String
     var colour: Color
     var scale: CGFloat = 1
+    /// A second line under the rule, such as "Swap" on the Today screen.
+    var detail: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3 * scale) {
@@ -95,6 +97,17 @@ struct TagView: View {
                 .lineLimit(1)
                 .fixedSize()
             Rectangle().fill(Theme.ink).frame(height: 1.2 * scale)
+            if let detail {
+                HStack(spacing: 5 * scale) {
+                    Image(systemName: "arrow.triangle.2.circlepath")
+                        .font(.system(size: 12 * scale, weight: .semibold))
+                    Text(detail)
+                        .font(.ticket(13 * scale, relativeTo: .caption))
+                        .fixedSize()
+                }
+                .foregroundStyle(Theme.ink)
+                .padding(.top, 2 * scale)
+            }
         }
         .padding(.leading, 22 * scale)
         .padding(.trailing, 10 * scale)
@@ -117,6 +130,9 @@ struct GarmentView: View {
     let tagColour: Color
     var tagScale: CGFloat = 1
     var showsString = true
+    var tagDetail: String?
+    /// Where the tag's top-left corner sits, as a fraction of the garment's size.
+    var tagPosition = UnitPoint(x: 0.58, y: 0.31)
 
     var body: some View {
         GeometryReader { proxy in
@@ -146,17 +162,18 @@ struct GarmentView: View {
 
                 if showsString {
                     Path { path in
-                        path.move(to: CGPoint(x: size.width * 0.48, y: size.height * 0.10))
+                        let tag = tagPosition
+                        path.move(to: CGPoint(x: size.width * (tag.x - 0.10), y: size.height * 0.10))
                         path.addQuadCurve(
-                            to: CGPoint(x: size.width * 0.60, y: size.height * 0.33),
-                            control: CGPoint(x: size.width * 0.50, y: size.height * 0.28)
+                            to: CGPoint(x: size.width * (tag.x + 0.02), y: size.height * (tag.y + 0.02)),
+                            control: CGPoint(x: size.width * (tag.x - 0.08), y: size.height * (tag.y - 0.03))
                         )
                     }
                     .stroke(Theme.string, lineWidth: 2.2)
                 }
-                TagView(text: tagText, colour: tagColour, scale: tagScale)
+                TagView(text: tagText, colour: tagColour, scale: tagScale, detail: tagDetail)
                     .rotationEffect(.degrees(-13), anchor: .topLeading)
-                    .offset(x: size.width * 0.58, y: size.height * 0.31)
+                    .offset(x: size.width * tagPosition.x, y: size.height * tagPosition.y)
             }
         }
     }

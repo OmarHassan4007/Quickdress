@@ -14,6 +14,14 @@ final class QuickdressUITests: XCTestCase {
 
     // MARK: Helpers
 
+    /// The app opens on Today; the Sprint 1 stories start on the Wardrobe tab.
+    private func launchOnWardrobe() {
+        app.launch()
+        let tab = app.tabBars.buttons["Wardrobe"]
+        XCTAssertTrue(tab.waitForExistence(timeout: 5))
+        tab.tap()
+    }
+
     private func checkInNavyCoat() {
         if app.buttons["Check in your first piece"].exists {
             app.buttons["Check in your first piece"].tap()
@@ -37,7 +45,7 @@ final class QuickdressUITests: XCTestCase {
 
     /// TC-01 (FR-01, FR-02): add an item from a photo and save its details.
     func testAddAnItemFromAPhoto() {
-        app.launch()
+        launchOnWardrobe()
         XCTAssertTrue(app.staticTexts["Nothing checked in yet"].waitForExistence(timeout: 5))
         checkInNavyCoat()
         app.buttons["item.1"].tap()
@@ -48,7 +56,7 @@ final class QuickdressUITests: XCTestCase {
 
     /// TC-02 (FR-01): cancelling a new item keeps nothing.
     func testCancellingANewItemKeepsNothing() {
-        app.launch()
+        launchOnWardrobe()
         app.buttons["Check in your first piece"].tap()
         app.buttons["capture.uitest"].tap()
         let cancel = app.navigationBars.buttons["Cancel"]
@@ -60,7 +68,7 @@ final class QuickdressUITests: XCTestCase {
 
     /// TC-03 (FR-03): edit an item, then delete it.
     func testEditThenDeleteAnItem() {
-        app.launch()
+        launchOnWardrobe()
         checkInNavyCoat()
         app.buttons["item.1"].tap()
 
@@ -82,7 +90,7 @@ final class QuickdressUITests: XCTestCase {
     /// TC-04 (FR-04): filter the grid by category, then by season and warmth.
     func testFilterByCategorySeasonAndWarmth() {
         app.launchArguments.append("-sampleWardrobe")
-        app.launch()
+        launchOnWardrobe()
         XCTAssertTrue(app.buttons["item.9"].waitForExistence(timeout: 5), "Nine sample pieces")
 
         app.buttons["Shoes"].tap()
@@ -102,5 +110,38 @@ final class QuickdressUITests: XCTestCase {
 
         app.buttons["Remove filter: Warmth High"].tap()
         XCTAssertTrue(app.buttons["item.2"].waitForExistence(timeout: 3), "Removing the warmth filter brings back the other winter pieces")
+    }
+
+    /// TC-05 (FR-05 to FR-07, FR-09): Today shows an outfit; swap a piece, ask for a new one, wear it.
+    func testTodaysOutfitSwapNewOutfitAndWear() {
+        app.launchArguments.append("-sampleWardrobe")
+        app.launch()
+        XCTAssertTrue(app.otherElements["today.ticket"].waitForExistence(timeout: 5), "Today opens first with the day ticket")
+        for slot in ["top", "bottom", "shoes"] {
+            XCTAssertTrue(app.buttons["today.\(slot)"].exists, "The outfit has a \(slot)")
+        }
+
+        let top = app.buttons["today.top"]
+        let before = top.label
+        top.tap()
+        XCTAssertTrue(app.staticTexts["Swap the top"].waitForExistence(timeout: 3))
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'swap.'")).firstMatch.tap()
+        XCTAssertTrue(app.buttons["Wear this"].waitForExistence(timeout: 3))
+        XCTAssertNotEqual(app.buttons["today.top"].label, before, "The swapped top is shown")
+
+        app.buttons["New outfit"].tap()
+        XCTAssertTrue(app.buttons["today.top"].waitForExistence(timeout: 3))
+
+        app.buttons["Wear this"].tap()
+        XCTAssertTrue(app.buttons["Worn today"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["Worn today"].isEnabled)
+        XCTAssertFalse(app.buttons["New outfit"].exists)
+    }
+
+    /// TC-06 (NFR-04): with an empty wardrobe, Today asks for the missing pieces.
+    func testEmptyWardrobeAsksForPiecesOnToday() {
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Not enough to dress you yet"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Add what's missing"].exists)
     }
 }

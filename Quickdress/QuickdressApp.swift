@@ -5,8 +5,14 @@ import CapturePlugins
 
 @main
 struct QuickdressApp: App {
+    enum AppTab: Hashable {
+        case today, wardrobe
+    }
+
+    @State private var today: TodayViewModel
     @State private var wardrobe: WardrobeViewModel
     @State private var addItem: AddItemFlow
+    @State private var tab = AppTab.today
 
     init() {
         Theme.registerFonts()
@@ -47,6 +53,9 @@ struct QuickdressApp: App {
             }
             #endif
             try? manager.numberUnnumberedItems()
+            // Week 2: replace the stand-in with the real OutfitEngine once it adopts TodayEngine.
+            let engine = StandInOutfitEngine(manager: manager, items: try registry.requireOne(ItemStore.self), bus: bus)
+            _today = State(initialValue: TodayViewModel(engine: engine, manager: manager, bus: bus))
             _wardrobe = State(initialValue: WardrobeViewModel(manager: manager, bus: bus))
             _addItem = State(initialValue: AddItemFlow(sources: sources, manager: manager))
         } catch {
@@ -56,7 +65,18 @@ struct QuickdressApp: App {
 
     var body: some Scene {
         WindowGroup {
-            WardrobeView(model: wardrobe, addItem: addItem)
+            TabView(selection: $tab) {
+                TodayView(model: today, addItem: addItem)
+                    .tabItem { Label("Today", systemImage: "calendar") }
+                    .tag(AppTab.today)
+                    .toolbarBackground(Theme.ground, for: .tabBar)
+                    .toolbarBackground(.visible, for: .tabBar)
+                WardrobeView(model: wardrobe, addItem: addItem)
+                    .tabItem { Label("Wardrobe", systemImage: "hanger") }
+                    .tag(AppTab.wardrobe)
+                    .toolbarBackground(Theme.ground, for: .tabBar)
+                    .toolbarBackground(.visible, for: .tabBar)
+            }
                 .sheet(isPresented: $addItem.isSheetPresented, onDismiss: addItem.sheetDidDismiss) {
                     AddItemSheet(flow: addItem)
                 }

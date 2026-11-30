@@ -16,6 +16,8 @@ enum Theme {
     static let blankTag = Color(hex: 0xFCFBF8)
     static let rule = Color(hex: 0xD8D4CC)
     static let string = Color(hex: 0xB59E70)
+    /// The canary card stock of the day ticket on Today.
+    static let dayTicket = Color(hex: 0xF6E27A)
 
     /// Registers the bundled fonts once at launch.
     static func registerFonts() {
