@@ -20,6 +20,9 @@ jobs:
       - name: Test CapturePlugins
         run: swift test --package-path CapturePlugins
 
+      - name: Test RecommenderPlugins
+        run: swift test --package-path RecommenderPlugins
+
       - name: Generate the Xcode project
         run: |
           brew install xcodegen

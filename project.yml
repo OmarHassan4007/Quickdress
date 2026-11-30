@@ -10,6 +10,8 @@ packages:
     path: StoragePlugins
   CapturePlugins:
     path: CapturePlugins
+  RecommenderPlugins:
+    path: RecommenderPlugins
 targets:
   Quickdress:
     type: application
@@ -20,6 +22,7 @@ targets:
       - package: QuickdressCore
       - package: StoragePlugins
       - package: CapturePlugins
+      - package: RecommenderPlugins
     scheme:
       testTargets:
         - QuickdressTests
