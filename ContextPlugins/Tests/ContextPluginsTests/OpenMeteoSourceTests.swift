@@ -49,7 +49,7 @@ final class OpenMeteoSourceTests: XCTestCase {
 
         let contribution = try await source.contribute(for: day)
 
-        XCTAssertEqual(contribution, .forecast(Forecast(apparentTemp: 14, rainChance: 0.6, fetchedAt: fetchedAt)))
+        XCTAssertEqual(contribution, .forecast(Forecast(date: day, averageApparentTemperature: 14, precipitationChance: 0.6, fetchedAt: fetchedAt)))
     }
 
     func testRequestSendsOnlyAnApproximateLocationAndTheDay() async throws {
@@ -84,7 +84,7 @@ final class OpenMeteoSourceTests: XCTestCase {
         let contribution = try await source.contribute(for: day)
 
         let expectedAverage = (9...19).map { Double($0) }.reduce(0, +) / 11
-        XCTAssertEqual(contribution, .forecast(Forecast(apparentTemp: expectedAverage, rainChance: 0, fetchedAt: fetchedAt)))
+        XCTAssertEqual(contribution, .forecast(Forecast(date: day, averageApparentTemperature: expectedAverage, precipitationChance: 0, fetchedAt: fetchedAt)))
     }
 
     func testServerErrorIsReported() async {
@@ -113,7 +113,9 @@ final class OpenMeteoSourceTests: XCTestCase {
         let http = FakeHTTP()
         let source = makeSource(location: location, http: http)
 
-        XCTAssertFalse(source.isAvailable())
+        let isAvailable = await source.isAvailable()
+
+        XCTAssertFalse(isAvailable)
         await assertThrows(.locationDenied) {
             _ = try await source.contribute(for: day)
         }
@@ -127,7 +129,9 @@ final class OpenMeteoSourceTests: XCTestCase {
         let http = FakeHTTP()
         let source = makeSource(location: location, http: http)
 
-        XCTAssertTrue(source.isAvailable())
+        let isAvailable = await source.isAvailable()
+
+        XCTAssertTrue(isAvailable)
         await assertThrows(.locationUnavailable) {
             _ = try await source.contribute(for: day)
         }

@@ -19,18 +19,18 @@ final class EventKitCalendarSourceTests: XCTestCase {
 
     func testReadsTodaysEventsInOrderAndMarksFormalOnes() async throws {
         let reader = FakeCalendar(access: .granted, stored: [
-            CalendarEntry(title: "Group presentation", start: TestCalendar.date(29, 10)),
-            CalendarEntry(title: "Gym", start: TestCalendar.date(29, 7)),
-            CalendarEntry(title: "Lunch with Sara", start: TestCalendar.date(29, 13)),
-            CalendarEntry(title: "Wedding", start: TestCalendar.date(30, 18)),
+            entry("Group presentation", TestCalendar.date(29, 10)),
+            entry("Gym", TestCalendar.date(29, 7)),
+            entry("Lunch with Sara", TestCalendar.date(29, 13)),
+            entry("Wedding", TestCalendar.date(30, 18)),
         ])
 
         let contribution = try await makeSource(reader).contribute(for: day)
 
         XCTAssertEqual(contribution, .events([
-            CalendarEvent(title: "Gym", start: TestCalendar.date(29, 7), isFormal: false),
-            CalendarEvent(title: "Group presentation", start: TestCalendar.date(29, 10), isFormal: true),
-            CalendarEvent(title: "Lunch with Sara", start: TestCalendar.date(29, 13), isFormal: false),
+            event("Gym", TestCalendar.date(29, 7), formal: false),
+            event("Group presentation", TestCalendar.date(29, 10), formal: true),
+            event("Lunch with Sara", TestCalendar.date(29, 13), formal: false),
         ]))
     }
 
@@ -41,24 +41,28 @@ final class EventKitCalendarSourceTests: XCTestCase {
 
     func testAsksForAccessOnFirstUse() async throws {
         let reader = FakeCalendar(access: .notDetermined, grantOnRequest: true, stored: [
-            CalendarEntry(title: "Viva", start: TestCalendar.date(29, 9)),
+            entry("Viva", TestCalendar.date(29, 9)),
         ])
         let source = makeSource(reader)
 
-        XCTAssertTrue(source.isAvailable())
+        let isAvailable = await source.isAvailable()
+
+        XCTAssertTrue(isAvailable)
         let contribution = try await source.contribute(for: day)
 
         XCTAssertEqual(reader.accessRequests, 1)
-        XCTAssertEqual(contribution, .events([CalendarEvent(title: "Viva", start: TestCalendar.date(29, 9), isFormal: true)]))
+        XCTAssertEqual(contribution, .events([event("Viva", TestCalendar.date(29, 9), formal: true)]))
     }
 
     func testDeniedCalendarMakesTheSourceUnavailableAndReadsNothing() async {
         let reader = FakeCalendar(access: .denied, stored: [
-            CalendarEntry(title: "Interview", start: TestCalendar.date(29, 11)),
+            entry("Interview", TestCalendar.date(29, 11)),
         ])
         let source = makeSource(reader)
 
-        XCTAssertFalse(source.isAvailable())
+        let isAvailable = await source.isAvailable()
+
+        XCTAssertFalse(isAvailable)
         await assertThrows(.calendarDenied) {
             _ = try await source.contribute(for: day)
         }
@@ -75,6 +79,7 @@ final class EventKitCalendarSourceTests: XCTestCase {
         }
         XCTAssertEqual(reader.accessRequests, 1)
         XCTAssertEqual(reader.reads, 0)
-        XCTAssertFalse(source.isAvailable())
+        let isAvailable = await source.isAvailable()
+        XCTAssertFalse(isAvailable)
     }
 }

@@ -15,7 +15,9 @@ final class WeatherKitSourceTests: XCTestCase {
         location.isDenied = true
         let source = WeatherKitSource(location: location, calendar: TestCalendar.cairo)
 
-        XCTAssertFalse(source.isAvailable())
+        let isAvailable = await source.isAvailable()
+
+        XCTAssertFalse(isAvailable)
         await assertThrows(.locationDenied) {
             _ = try await source.contribute(for: TestCalendar.date(29, 7))
         }

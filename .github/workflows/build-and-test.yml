@@ -20,6 +20,9 @@ jobs:
       - name: Test CapturePlugins
         run: swift test --package-path CapturePlugins
 
+      - name: Test RecommenderPlugins
+        run: swift test --package-path RecommenderPlugins
+
       - name: Test ContextPlugins
         run: swift test --package-path ContextPlugins
 

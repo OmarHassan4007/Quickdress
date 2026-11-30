@@ -1,5 +1,6 @@
 import CoreLocation
 import Foundation
+import QuickdressCore
 import XCTest
 @testable import ContextPlugins
 
@@ -78,4 +79,14 @@ func assertThrows(
     } catch {
         XCTAssertEqual(error as? ContextSourceError, expected, file: file, line: line)
     }
+}
+
+/// A calendar entry lasting an hour, with its title as its ID.
+func entry(_ title: String, _ start: Date) -> CalendarEntry {
+    CalendarEntry(id: title, title: title, start: start, end: start.addingTimeInterval(3600))
+}
+
+/// The event `EventKitCalendarSource` should make from `entry(title, start)`.
+func event(_ title: String, _ start: Date, formal: Bool) -> CalendarEvent {
+    CalendarEvent(id: title, title: title, start: start, end: start.addingTimeInterval(3600), isTaggedFormal: formal)
 }

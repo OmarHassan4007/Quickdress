@@ -9,8 +9,10 @@ enum CalendarAccess: Equatable {
 }
 
 struct CalendarEntry: Equatable {
+    let id: String
     let title: String
     let start: Date
+    let end: Date
 }
 
 @MainActor
@@ -38,7 +40,12 @@ final class EventStoreReader: CalendarReading {
     func entries(from start: Date, to end: Date) -> [CalendarEntry] {
         let predicate = store.predicateForEvents(withStart: start, end: end, calendars: nil)
         return store.events(matching: predicate).map { event in
-            CalendarEntry(title: event.title ?? "", start: event.startDate ?? start)
+            CalendarEntry(
+                id: event.eventIdentifier ?? UUID().uuidString,
+                title: event.title ?? "",
+                start: event.startDate ?? start,
+                end: event.endDate ?? event.startDate ?? start
+            )
         }
     }
 }
@@ -61,7 +68,7 @@ public final class EventKitCalendarSource: ContextSource {
         self.calendar = calendar
     }
 
-    public func isAvailable() -> Bool {
+    public func isAvailable() async -> Bool {
         reader.access != .denied
     }
 
@@ -74,7 +81,15 @@ public final class EventKitCalendarSource: ContextSource {
         guard let end = calendar.date(byAdding: .day, value: 1, to: start) else { return .events([]) }
         let events = reader.entries(from: start, to: end)
             .sorted { $0.start < $1.start }
-            .map { CalendarEvent(title: $0.title, start: $0.start, isFormal: FormalityKeywords.isFormal($0.title)) }
+            .map { entry in
+                CalendarEvent(
+                    id: entry.id,
+                    title: entry.title,
+                    start: entry.start,
+                    end: entry.end,
+                    isTaggedFormal: FormalityKeywords.isFormal(entry.title)
+                )
+            }
         return .events(events)
     }
 }

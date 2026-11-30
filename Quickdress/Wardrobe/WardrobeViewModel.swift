@@ -58,6 +58,8 @@ final class WardrobeViewModel {
         case .itemSaved(let id), .itemDeleted(let id):
             photoCache[id] = nil
             load()
+        case .outfitGenerated, .outfitWorn, .contextDegraded, .consentChanged:
+            break
         }
     }
 }

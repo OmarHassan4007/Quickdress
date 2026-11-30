@@ -28,6 +28,16 @@ final class InMemoryItemStore: ItemStore {
     func delete(_ item: ClothingItem) throws {
         stored.removeAll { $0.id == item.id }
     }
+
+    var wearLog: [WearRecord] = []
+
+    func fetchWearLog(since date: Date) throws -> [WearRecord] {
+        wearLog.filter { $0.date >= date }.sorted { $0.date < $1.date }
+    }
+
+    func logWorn(_ outfit: Outfit, on date: Date) throws {
+        wearLog.append(WearRecord(date: date, combination: outfit.combination))
+    }
 }
 
 @MainActor

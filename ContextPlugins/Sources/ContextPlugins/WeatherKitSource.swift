@@ -21,7 +21,7 @@ public final class WeatherKitSource: ContextSource {
         self.calendar = calendar
     }
 
-    public func isAvailable() -> Bool {
+    public func isAvailable() async -> Bool {
         !location.isDenied
     }
 
@@ -38,6 +38,6 @@ public final class WeatherKitSource: ContextSource {
         guard !temperatures.isEmpty else { throw ContextSourceError.noForecastForDate }
         let average = temperatures.reduce(0, +) / Double(temperatures.count)
         let rain = hours.map(\.precipitationChance).max() ?? 0
-        return .forecast(QuickdressCore.Forecast(apparentTemp: average, rainChance: rain, fetchedAt: Date()))
+        return .forecast(QuickdressCore.Forecast(date: date, averageApparentTemperature: average, precipitationChance: rain, fetchedAt: Date()))
     }
 }

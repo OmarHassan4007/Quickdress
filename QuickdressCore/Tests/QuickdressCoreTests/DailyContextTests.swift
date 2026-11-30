@@ -5,7 +5,7 @@ final class DailyContextTests: XCTestCase {
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
     private func context(temperature: Double, rain: Double = 0) -> DailyContext {
-        DailyContext(date: now, forecast: Forecast(apparentTemp: temperature, rainChance: rain, fetchedAt: now))
+        DailyContext(date: now, forecast: Forecast(date: now, averageApparentTemperature: temperature, precipitationChance: rain, fetchedAt: now))
     }
 
     func testTargetWarmthFollowsTheWeatherFilterBands() {
@@ -35,7 +35,7 @@ final class DailyContextTests: XCTestCase {
     func testDefaultsAreMildAndInformal() {
         let context = DailyContext(date: now)
         XCTAssertEqual(context.formality, 2)
-        XCTAssertEqual(context.filters, DailyFilters(transportMode: .car, comfortPriority: false, formalityOverride: nil))
+        XCTAssertEqual(context.filters, DailyFilters(transport: .car, comfortPriority: .normal, formalityOverride: nil))
         XCTAssertTrue(context.events.isEmpty)
     }
 }

@@ -39,7 +39,7 @@ public final class OpenMeteoSource: ContextSource {
         self.now = now
     }
 
-    public func isAvailable() -> Bool {
+    public func isAvailable() async -> Bool {
         !location.isDenied
     }
 
@@ -56,7 +56,7 @@ public final class OpenMeteoSource: ContextSource {
             throw ContextSourceError.badResponse(statusCode: http.statusCode)
         }
         let decoded = try JSONDecoder().decode(OpenMeteoResponse.self, from: data)
-        return .forecast(try Self.forecast(from: decoded, fetchedAt: now()))
+        return .forecast(try Self.forecast(from: decoded, for: date, fetchedAt: now()))
     }
 
     static func url(latitude: Double, longitude: Double, day: String) -> URL {
@@ -80,7 +80,7 @@ public final class OpenMeteoSource: ContextSource {
         return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
     }
 
-    static func forecast(from response: OpenMeteoResponse, fetchedAt: Date) throws -> Forecast {
+    static func forecast(from response: OpenMeteoResponse, for date: Date, fetchedAt: Date) throws -> Forecast {
         let hourly = response.hourly
         var temperatures: [Double] = []
         var rainChances: [Double] = []
@@ -96,7 +96,7 @@ public final class OpenMeteoSource: ContextSource {
         guard !temperatures.isEmpty else { throw ContextSourceError.noForecastForDate }
         let average = temperatures.reduce(0, +) / Double(temperatures.count)
         let rain = (rainChances.max() ?? 0) / 100
-        return Forecast(apparentTemp: average, rainChance: rain, fetchedAt: fetchedAt)
+        return Forecast(date: date, averageApparentTemperature: average, precipitationChance: rain, fetchedAt: fetchedAt)
     }
 
     private static func hour(of time: String) -> Int? {
