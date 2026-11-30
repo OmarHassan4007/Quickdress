@@ -40,6 +40,18 @@ public final class SwiftDataItemStore: ItemStore {
         try context.save()
     }
 
+    // TODO(Sprint 2, wear log owner): replace this in-memory stand-in with a SwiftData
+    // record so the wear log survives a relaunch (FR-09, NFR-06).
+    private var wearLog: [WearRecord] = []
+
+    public func fetchWearLog(since date: Date) throws -> [WearRecord] {
+        wearLog.filter { $0.date >= date }.sorted { $0.date < $1.date }
+    }
+
+    public func logWorn(_ outfit: Outfit, on date: Date) throws {
+        wearLog.append(WearRecord(date: date, combination: outfit.combination))
+    }
+
     private func record(for itemID: UUID) throws -> ItemRecord? {
         var descriptor = FetchDescriptor<ItemRecord>(predicate: #Predicate { $0.id == itemID })
         descriptor.fetchLimit = 1

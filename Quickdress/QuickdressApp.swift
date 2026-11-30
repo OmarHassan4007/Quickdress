@@ -25,7 +25,19 @@ struct QuickdressApp: App {
             #endif
             let items = try SwiftDataItemStore(container: SwiftDataItemStore.makeContainer(inMemory: inMemory))
             let photos = try FilePhotoStore(directory: photoDirectory)
-            let manager = WardrobeManager(items: items, photos: photos, bus: bus)
+            let registry = PluginRegistry()
+            try registry.register(items)
+            try registry.register(photos)
+            for source in sources {
+                try registry.register(source)
+            }
+            let manager = WardrobeManager(
+                items: try registry.requireOne(ItemStore.self),
+                photos: try registry.requireOne(PhotoStore.self),
+                bus: bus
+            )
+            // Every source, including an unavailable camera: the add sheet shows it switched off.
+            sources = registry.plugins(ImageSource.self)
             #if DEBUG
             if ProcessInfo.processInfo.arguments.contains("-sampleWardrobe") {
                 SampleWardrobe.addIfEmpty(to: manager)
