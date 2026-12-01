@@ -93,7 +93,7 @@ struct TodayView: View {
     }
 
     private func ready(_ plan: DayPlan) -> some View {
-        let ticket = DayTicket(context: plan.context)
+        let ticket = DayTicket(context: plan.context, degraded: plan.degraded)
         return VStack(spacing: 0) {
             Button { showsFilters = true } label: {
                 DayTicketView(ticket: ticket)
@@ -171,7 +171,7 @@ struct DayTicketView: View {
                 ForEach(ticket.lines, id: \.name) { line in
                     TicketLine(line: line)
                 }
-                if let note = ticket.offlineNote {
+                ForEach(ticket.notes, id: \.self) { note in
                     Text(note)
                         .font(.ticket(11.5, relativeTo: .caption2, medium: true))
                         .foregroundStyle(Theme.printStamp)
@@ -200,9 +200,7 @@ struct DayTicketView: View {
     private var spokenTicket: String {
         var parts = [ticket.spokenDate]
         parts += ticket.lines.map { "\($0.name): \($0.value)" }
-        if let note = ticket.offlineNote {
-            parts.append(note)
-        }
+        parts += ticket.notes
         return parts.joined(separator: ". ")
     }
 }

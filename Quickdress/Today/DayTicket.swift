@@ -16,10 +16,12 @@ struct DayTicket: Equatable {
     let lines: [Line]
     /// Why this outfit: "No jacket needed. Smart for your 10:00 Group presentation."
     let reason: String
-    /// Shown when a source failed and a saved or default value was used (NFR-03).
-    let offlineNote: String?
+    /// One note per source that failed, when a saved or default value was used (NFR-03, NFR-07).
+    let notes: [String]
 
-    init(context: DailyContext, calendar: Calendar = .current) {
+    /// - Parameter degraded: which sources failed. Nil means only `context.isDegraded` is known,
+    ///   which is then taken to mean the weather.
+    init(context: DailyContext, degraded: Set<ContextFacet>? = nil, calendar: Calendar = .current) {
         let posix = Locale(identifier: "en_US_POSIX")
         let date = context.date
         stamp = Self.format(date, "dd MMM", locale: posix, calendar: calendar).uppercased()
@@ -37,13 +39,17 @@ struct DayTicket: Equatable {
         self.lines = lines
 
         reason = Self.reason(context, event: event, calendar: calendar)
-        if context.isDegraded {
-            offlineNote = context.forecast == nil
+        let failed = degraded ?? (context.isDegraded ? [.weather] : [])
+        var notes: [String] = []
+        if failed.contains(.weather) {
+            notes.append(context.forecast == nil
                 ? String(localized: "Offline: outfit ignores the weather")
-                : String(localized: "Offline: using saved weather")
-        } else {
-            offlineNote = nil
+                : String(localized: "Offline: using saved weather"))
         }
+        if failed.contains(.calendar) {
+            notes.append(String(localized: "No calendar: formality from your filters"))
+        }
+        self.notes = notes
     }
 
     // MARK: - Pieces of text

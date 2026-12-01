@@ -60,14 +60,17 @@ struct QuickdressApp: App {
             try registry.register(StandInPreferencesStore())
             let preferences = try registry.requireOne(PreferencesStore.self)
             self.preferences = preferences
-            // Weather (FR-08): Open-Meteo is free with no key, and needs only a rounded location.
-            // The UI tests run without it, so they stay offline and see no location prompt.
-            var usesWeather = true
+            // Context sources. Weather (FR-08): Open-Meteo is free with no key, and needs only a
+            // rounded location. Calendar (FR-11): today's events, read on the phone, to judge
+            // formality. Each asks for its permission on first use (NFR-07). The UI tests run
+            // without them, so they stay offline and see no permission prompts.
+            var usesContext = true
             #if DEBUG
-            usesWeather = !UITestSupport.isUITesting
+            usesContext = !UITestSupport.isUITesting
             #endif
-            if usesWeather {
+            if usesContext {
                 try registry.register(OpenMeteoSource(location: CoreLocationProvider()))
+                try registry.register(EventKitCalendarSource())
             }
             let contextBuilder = ContextBuilder(registry: registry, preferences: preferences, bus: bus)
             // Week 2: replace the stand-in with the real OutfitEngine once it adopts TodayEngine.

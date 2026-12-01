@@ -4,11 +4,11 @@ import RecommenderPlugins
 
 /// Stands in for the real `OutfitEngine` (part A, week 2) so the Today screen works now.
 ///
-/// It gets the day's weather and events from `ContextBuilder` (whatever context sources are
-/// registered), uses the real rule-based recommender, logs worn outfits through the item store,
+/// It gets the day's weather and calendar events from `ContextBuilder` (whatever context
+/// sources are registered), uses the real rule-based recommender, logs worn outfits through the item store,
 /// and reads the filters and no-repeat period from the preferences store. It skips the filter
-/// plug-ins (part D): every item is a candidate, and only the weather and the formality change
-/// the scores. Today's outfit is kept in memory only. Delete this file once `OutfitEngine`
+/// plug-ins (part D): every item is a candidate, and only the weather and the formality (from
+/// the calendar or the override) change the scores. Today's outfit is kept in memory only. Delete this file once `OutfitEngine`
 /// adopts `TodayEngine`.
 @MainActor
 final class StandInOutfitEngine: TodayEngine {
@@ -28,6 +28,8 @@ final class StandInOutfitEngine: TodayEngine {
     /// Today's weather and events, fetched once a day. The filters are laid over it fresh each
     /// time (`context()`), so changing them never fetches the weather again.
     private var fetched: DailyContext?
+    /// The facets `ContextBuilder` reported as degraded while building `fetched`.
+    private var degraded: Set<ContextFacet> = []
 
     init(
         manager: WardrobeManager,
@@ -47,6 +49,11 @@ final class StandInOutfitEngine: TodayEngine {
         self.recommender = recommender
         self.calendar = calendar
         self.now = now
+        bus.subscribe { [weak self] event in
+            if case .contextDegraded(let facet) = event {
+                self?.degraded.insert(facet)
+            }
+        }
     }
 
     func today() async throws -> DayPlan {
@@ -55,7 +62,7 @@ final class StandInOutfitEngine: TodayEngine {
         if hadToFallBack {
             // First load of the day, or the sources failed last time (offline, or the location
             // prompt was still open): ask them again.
-            fetched = await contextBuilder.buildContext(for: now())
+            await fetchContext()
         }
         let wardrobe = try manager.allItems()
         // Keep today's outfit unless a piece was deleted, or fresh weather now calls for a coat
@@ -72,7 +79,7 @@ final class StandInOutfitEngine: TodayEngine {
     func newOutfit() async throws -> DayPlan {
         startNewDayIfNeeded()
         if fetched == nil {
-            fetched = await contextBuilder.buildContext(for: now())
+            await fetchContext()
         }
         let wardrobe = try manager.allItems()
         do {
@@ -88,7 +95,7 @@ final class StandInOutfitEngine: TodayEngine {
     func regenerate() async throws -> DayPlan {
         startNewDayIfNeeded()
         if fetched == nil {
-            fetched = await contextBuilder.buildContext(for: now())
+            await fetchContext()
         }
         current = nil
         shownToday = []
@@ -121,6 +128,11 @@ final class StandInOutfitEngine: TodayEngine {
     }
 
     // MARK: - Internals
+
+    private func fetchContext() async {
+        degraded = []
+        fetched = await contextBuilder.buildContext(for: now())
+    }
 
     private static func slotOrder(_ lhs: Slot, _ rhs: Slot) -> Bool {
         (Slot.allCases.firstIndex(of: lhs) ?? 0) < (Slot.allCases.firstIndex(of: rhs) ?? 0)
@@ -195,7 +207,7 @@ final class StandInOutfitEngine: TodayEngine {
     private func plan(for outfit: Outfit, wardrobe: [ClothingItem]) throws -> DayPlan {
         let byID = Dictionary(wardrobe.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let pieces = outfit.pieces.compactMapValues { byID[$0] }
-        return DayPlan(outfit: outfit, pieces: pieces, context: context(), isWorn: try isWorn(outfit))
+        return DayPlan(outfit: outfit, pieces: pieces, context: context(), isWorn: try isWorn(outfit), degraded: degraded)
     }
 
     private func isWorn(_ outfit: Outfit) throws -> Bool {
@@ -217,6 +229,7 @@ final class StandInOutfitEngine: TodayEngine {
             current = nil
             shownToday = []
             fetched = nil
+            degraded = []
         }
     }
 }

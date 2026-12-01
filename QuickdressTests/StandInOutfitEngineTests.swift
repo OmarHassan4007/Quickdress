@@ -235,6 +235,52 @@ final class StandInOutfitEngineTests: XCTestCase {
         _ = try await engine.today()
         XCTAssertEqual(weather.calls, 2)
     }
+
+    // MARK: - Calendar (FR-11, NFR-07)
+
+    private func event(_ title: String, hour: Int, formal: Bool) -> CalendarEvent {
+        let start = calendar.date(bySettingHour: hour, minute: 0, second: 0, of: clock) ?? clock
+        return CalendarEvent(id: title, title: title, start: start, end: start.addingTimeInterval(3600), isTaggedFormal: formal)
+    }
+
+    func testAFormalEventMakesTheDaySmart() async throws {
+        let tee = piece(.top, .white, formality: 1)
+        let shirt = piece(.top, .white, formality: 5)
+        try registry.register(FakeCalendar(.success([event("Gym", hour: 7, formal: false), event("Group presentation", hour: 10, formal: true)])))
+        let (engine, _) = try makeEngine([tee, shirt, piece(.bottom, .beige, formality: 3), piece(.shoes, .black, formality: 3)])
+
+        let plan = try await engine.today()
+
+        XCTAssertEqual(plan.context.formality, 4)
+        XCTAssertEqual(plan.outfit.pieces[.top], shirt.id)
+        XCTAssertEqual(plan.context.events.count, 2)
+        XCTAssertTrue(plan.degraded.isEmpty)
+    }
+
+    func testTheOverrideBeatsTheCalendar() async throws {
+        try registry.register(FakeCalendar(.success([event("Wedding", hour: 18, formal: true)])))
+        preferences.filters.formalityOverride = 1
+        let (engine, _) = try makeEngine(basics)
+        let plan = try await engine.today()
+        XCTAssertEqual(plan.context.formality, 1)
+    }
+
+    func testADeniedCalendarStillGivesAnOutfitWithItsNote() async throws {
+        let denied = FakeCalendar(.success([event("Interview", hour: 9, formal: true)]))
+        denied.available = false
+        try registry.register(FakeWeather(.success(forecast(22))))
+        try registry.register(denied)
+        let (engine, _) = try makeEngine(basics)
+
+        let plan = try await engine.today()
+
+        XCTAssertEqual(plan.degraded, [.calendar])
+        XCTAssertEqual(plan.context.formality, 2, "No events read, so the default formality")
+        XCTAssertNotNil(plan.context.forecast, "The weather still comes through")
+        XCTAssertEqual(plan.pieces.count, 3)
+        XCTAssertEqual(denied.calls, 0, "A denied calendar is never read")
+        XCTAssertEqual(DayTicket(context: plan.context, degraded: plan.degraded).notes, ["No calendar: formality from your filters"])
+    }
 }
 
 /// A weather source that returns what a test sets, and counts the calls.
@@ -254,5 +300,26 @@ final class FakeWeather: ContextSource {
     func contribute(for date: Date) async throws -> ContextContribution {
         calls += 1
         return .forecast(try result.get())
+    }
+}
+
+/// A calendar source that returns what a test sets, and counts the reads.
+@MainActor
+final class FakeCalendar: ContextSource {
+    let id = "test.calendar"
+    let facet = ContextFacet.calendar
+    var result: Result<[CalendarEvent], Error>
+    var available = true
+    private(set) var calls = 0
+
+    init(_ result: Result<[CalendarEvent], Error>) {
+        self.result = result
+    }
+
+    func isAvailable() async -> Bool { available }
+
+    func contribute(for date: Date) async throws -> ContextContribution {
+        calls += 1
+        return .events(try result.get())
     }
 }

@@ -36,7 +36,7 @@ After each run, export the session from Proxyman (**File > Export > HAR**) and s
 
 ## Baseline (state of `main` on 1 Dec 2026)
 
-Today now gets the weather from Open-Meteo, and the Gemini plug-in isn't built. So the expected result, with consent on or off, is **one kind of request from Quickdress: `GET https://api.open-meteo.com/v1/forecast`** with `latitude` and `longitude` rounded to two decimals, the hourly fields, `timezone=auto` and today's date. It is sent when Today first loads each day, and again only if that try failed. The calendar source is not connected yet, and would send nothing anyway. Anything else from Quickdress is a fail.
+Today now gets the weather from Open-Meteo, and the Gemini plug-in isn't built. So the expected result, with consent on or off, is **one kind of request from Quickdress: `GET https://api.open-meteo.com/v1/forecast`** with `latitude` and `longitude` rounded to two decimals, the hourly fields, `timezone=auto` and today's date. It is sent when Today first loads each day, and again only if that try failed. The calendar is connected too, but EventKit reads events on the phone, so it should add no requests at all. Anything else from Quickdress is a fail.
 
 ## Results
 

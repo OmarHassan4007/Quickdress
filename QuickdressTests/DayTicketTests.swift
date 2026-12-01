@@ -32,7 +32,7 @@ final class DayTicketTests: XCTestCase {
             .init(name: "Travel", value: "Transit"),
         ])
         XCTAssertEqual(ticket.reason, "No jacket needed. Smart for your 10:00 Group presentation.")
-        XCTAssertNil(ticket.offlineNote)
+        XCTAssertEqual(ticket.notes, [])
     }
 
     func testNoForecastYetSaysSo() {
@@ -56,11 +56,11 @@ final class DayTicketTests: XCTestCase {
             forecast: Forecast(date: at(30, 7), averageApparentTemperature: 12, precipitationChance: 0),
             isDegraded: true
         )
-        XCTAssertEqual(DayTicket(context: saved, calendar: calendar).offlineNote, "Offline: using saved weather")
+        XCTAssertEqual(DayTicket(context: saved, calendar: calendar).notes, ["Offline: using saved weather"])
         XCTAssertEqual(DayTicket(context: saved, calendar: calendar).reason, "Take a jacket, it's cool out. Nothing formal on today.")
 
         let nothing = DailyContext(date: at(30, 7), isDegraded: true)
-        XCTAssertEqual(DayTicket(context: nothing, calendar: calendar).offlineNote, "Offline: outfit ignores the weather")
+        XCTAssertEqual(DayTicket(context: nothing, calendar: calendar).notes, ["Offline: outfit ignores the weather"])
     }
 
     func testFormalityOverrideIsExplained() {
@@ -71,5 +71,17 @@ final class DayTicketTests: XCTestCase {
     func testMissingPhrase() {
         XCTAssertEqual([Slot.top, .bottom, .shoes].missingPhrase, "a top, a bottom and a pair of shoes")
         XCTAssertEqual([Slot.shoes].missingPhrase, "a pair of shoes")
+    }
+
+    func testEachFailedSourceGetsItsOwnNote() {
+        let context = DailyContext(
+            date: at(30, 7),
+            forecast: Forecast(date: at(30, 7), averageApparentTemperature: 20, precipitationChance: 0),
+            isDegraded: true
+        )
+        XCTAssertEqual(DayTicket(context: context, degraded: [.calendar], calendar: calendar).notes,
+                       ["No calendar: formality from your filters"], "Fresh weather, no calendar: only the calendar note")
+        XCTAssertEqual(DayTicket(context: context, degraded: [.weather, .calendar], calendar: calendar).notes,
+                       ["Offline: using saved weather", "No calendar: formality from your filters"])
     }
 }

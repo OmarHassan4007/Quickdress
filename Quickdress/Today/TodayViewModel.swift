@@ -51,7 +51,7 @@ final class TodayViewModel {
     }
 
     var ticket: DayTicket? {
-        plan.map { DayTicket(context: $0.context) }
+        plan.map { DayTicket(context: $0.context, degraded: $0.degraded) }
     }
 
     /// Today's pieces in layout order.

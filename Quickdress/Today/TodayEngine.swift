@@ -10,6 +10,8 @@ struct DayPlan: Equatable {
     var context: DailyContext
     /// True once the user has tapped Wear this today (FR-09).
     var isWorn: Bool
+    /// The context sources that failed or were unavailable, so the ticket can say which (NFR-03, NFR-07).
+    var degraded: Set<ContextFacet> = []
 }
 
 enum TodayEngineError: Error, Equatable {
