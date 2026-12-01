@@ -9,7 +9,8 @@ public final class ContextBuilder {
     nonisolated public static let savedForecastMaxAge: TimeInterval = 12 * 60 * 60
 
     private let registry: PluginRegistry
-    private let preferences: any PreferencesStore
+    // var, not let: PreferencesStore is not class-only, so writing lastForecast needs a mutable reference.
+    private var preferences: any PreferencesStore
     private let bus: EventBus
     private let timeout: Duration
     private let now: () -> Date
