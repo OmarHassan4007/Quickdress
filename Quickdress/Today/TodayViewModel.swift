@@ -36,10 +36,19 @@ final class TodayViewModel {
     @ObservationIgnored private let engine: any TodayEngine
     @ObservationIgnored private let manager: WardrobeManager
     @ObservationIgnored private var photoCache: [UUID: Data] = [:]
+    /// How long to wait before asking for the weather again after it failed.
+    @ObservationIgnored private let retryDelay: Duration
+    @ObservationIgnored private var weatherRetriesLeft = TodayViewModel.weatherRetries
+    @ObservationIgnored private var retryTask: Task<Void, Never>?
 
-    init(engine: any TodayEngine, manager: WardrobeManager, bus: EventBus) {
+    /// On a cold launch the first location fix can take longer than the 3 s a context source gets,
+    /// though it usually arrives a moment later. So a failed weather fetch is retried twice.
+    static let weatherRetries = 2
+
+    init(engine: any TodayEngine, manager: WardrobeManager, bus: EventBus, retryDelay: Duration = .seconds(4)) {
         self.engine = engine
         self.manager = manager
+        self.retryDelay = retryDelay
         bus.subscribe { [weak self] event in
             self?.handle(event)
         }
@@ -62,6 +71,23 @@ final class TodayViewModel {
 
     func load() async {
         await run { try await self.engine.today() }
+        retryWeatherIfNeeded()
+    }
+
+    /// Asks again a little later when the weather failed, up to `weatherRetries` times a launch.
+    private func retryWeatherIfNeeded() {
+        guard let plan, plan.degraded.contains(.weather) else {
+            if plan != nil { weatherRetriesLeft = Self.weatherRetries }
+            return
+        }
+        guard weatherRetriesLeft > 0, retryTask == nil else { return }
+        weatherRetriesLeft -= 1
+        retryTask = Task { [weak self, retryDelay] in
+            try? await Task.sleep(for: retryDelay)
+            guard let self, !Task.isCancelled else { return }
+            self.retryTask = nil
+            await self.load()
+        }
     }
 
     func newOutfit() async {

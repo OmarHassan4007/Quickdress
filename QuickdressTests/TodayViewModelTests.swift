@@ -157,4 +157,45 @@ final class TodayViewModelTests: XCTestCase {
         await model.filtersChanged()
         XCTAssertEqual(engine.calls, ["today", "markWorn", "today"], "A worn outfit is only reloaded, not replaced")
     }
+
+    func testFailedWeatherIsRetriedTwiceThenLeftAlone() async throws {
+        var offline = plan([shirt, chinos, loafers])
+        offline.degraded = [.weather]
+        let wardrobe = TestWardrobe()
+        let engine = FakeTodayEngine(result: .success(offline))
+        let model = TodayViewModel(engine: engine, manager: wardrobe.manager, bus: wardrobe.bus, retryDelay: .milliseconds(20))
+
+        await model.load()
+        try await Task.sleep(for: .milliseconds(300))
+
+        XCTAssertEqual(engine.calls, ["today", "today", "today"], "One load and two retries")
+    }
+
+    func testARetryStopsOnceTheWeatherArrives() async throws {
+        var offline = plan([shirt, chinos, loafers])
+        offline.degraded = [.weather]
+        let wardrobe = TestWardrobe()
+        let engine = FakeTodayEngine(result: .success(offline))
+        let model = TodayViewModel(engine: engine, manager: wardrobe.manager, bus: wardrobe.bus, retryDelay: .milliseconds(20))
+
+        await model.load()
+        engine.result = .success(plan([shirt, chinos, loafers]))
+        try await Task.sleep(for: .milliseconds(300))
+
+        XCTAssertEqual(engine.calls, ["today", "today"])
+        XCTAssertEqual(model.plan?.degraded, [])
+    }
+
+    func testADeniedCalendarIsNotRetried() async throws {
+        var noCalendar = plan([shirt, chinos, loafers])
+        noCalendar.degraded = [.calendar]
+        let wardrobe = TestWardrobe()
+        let engine = FakeTodayEngine(result: .success(noCalendar))
+        let model = TodayViewModel(engine: engine, manager: wardrobe.manager, bus: wardrobe.bus, retryDelay: .milliseconds(20))
+
+        await model.load()
+        try await Task.sleep(for: .milliseconds(150))
+
+        XCTAssertEqual(engine.calls, ["today"])
+    }
 }

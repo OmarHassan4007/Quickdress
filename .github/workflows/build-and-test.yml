@@ -26,6 +26,9 @@ jobs:
       - name: Test ContextPlugins
         run: swift test --package-path ContextPlugins
 
+      - name: Build FilterPlugins (no tests yet)
+        run: swift build --package-path FilterPlugins
+
       - name: Generate the Xcode project
         run: |
           brew install xcodegen

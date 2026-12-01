@@ -125,9 +125,18 @@ final class QuickdressUITests: XCTestCase {
         let before = top.label
         top.tap()
         XCTAssertTrue(app.staticTexts["Swap the top"].waitForExistence(timeout: 3))
-        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'swap.'")).firstMatch.tap()
-        XCTAssertTrue(app.buttons["Wear this"].waitForExistence(timeout: 3))
-        XCTAssertNotEqual(app.buttons["today.top"].label, before, "The swapped top is shown")
+        // The real filters run now, and the season decides how many sample tops fit today:
+        // in winter only one does, so there may be nothing to swap in.
+        let option = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'swap.'")).firstMatch
+        if option.waitForExistence(timeout: 2) {
+            option.tap()
+            XCTAssertTrue(app.buttons["Wear this"].waitForExistence(timeout: 3))
+            XCTAssertNotEqual(app.buttons["today.top"].label, before, "The swapped top is shown")
+        } else {
+            XCTAssertTrue(app.staticTexts["Nothing else in your wardrobe fits this slot today."].exists)
+            app.swipeDown(velocity: .fast)
+            XCTAssertTrue(app.buttons["Wear this"].waitForExistence(timeout: 3))
+        }
 
         app.buttons["New outfit"].tap()
         XCTAssertTrue(app.buttons["today.top"].waitForExistence(timeout: 3))

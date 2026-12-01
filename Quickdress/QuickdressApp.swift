@@ -63,8 +63,15 @@ struct QuickdressApp: App {
             }
             #endif
             try? manager.numberUnnumberedItems()
-            // Part D: preferences are persisted locally across app launches.
-            try registry.register(UserDefaultsPreferencesStore())
+            // Part D: preferences are persisted locally across app launches. The UI tests keep
+            // them in memory, like the wardrobe, so every test starts from the defaults.
+            var preferencesStore: any PreferencesStore = UserDefaultsPreferencesStore()
+            #if DEBUG
+            if UITestSupport.isUITesting {
+                preferencesStore = StandInPreferencesStore()
+            }
+            #endif
+            try registry.register(preferencesStore)
             let preferences = try registry.requireOne(PreferencesStore.self)
             let settingsManager = SettingsManager(preferences: preferences, bus: bus)
             self.settingsManager = settingsManager

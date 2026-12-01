@@ -133,7 +133,7 @@ public final class OutfitEngine {
         if let current, retried || restored || filtersUnchanged, isStillValid(current, in: wardrobe) {
             let context = await resolvedContext()
             let sameSlots = Set(current.pieces.keys) == Set(slots(for: wardrobe, context: context))
-            if sameSlots || (try isWorn(current)) {
+            if try sameSlots || isWorn(current) {
                 return try plan(for: current, context: context, wardrobe: wardrobe)
             }
         }
