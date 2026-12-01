@@ -3,6 +3,7 @@ import QuickdressCore
 import StoragePlugins
 import CapturePlugins
 import ContextPlugins
+import FilterPlugins
 
 @main
 struct QuickdressApp: App {
@@ -12,7 +13,7 @@ struct QuickdressApp: App {
 
     @State private var today: TodayViewModel
     @State private var settings: SettingsViewModel
-    private let preferences: any PreferencesStore
+    private let settingsManager: SettingsManager
     @State private var wardrobe: WardrobeViewModel
     @State private var addItem: AddItemFlow
     @State private var tab = AppTab.today
@@ -35,6 +36,10 @@ struct QuickdressApp: App {
             let items = try SwiftDataItemStore(container: SwiftDataItemStore.makeContainer(inMemory: inMemory))
             let photos = try FilePhotoStore(directory: photoDirectory)
             let registry = PluginRegistry()
+            try registry.register(SeasonFilter())
+            try registry.register(WeatherFilter())
+            try registry.register(FormalityFilter())
+            try registry.register(TransportComfortFilter())
             try registry.register(items)
             try registry.register(photos)
             for source in sources {
@@ -56,10 +61,11 @@ struct QuickdressApp: App {
             }
             #endif
             try? manager.numberUnnumberedItems()
-            // Part D: register UserDefaultsPreferencesStore here instead of the stand-in.
-            try registry.register(StandInPreferencesStore())
+            // Part D: preferences are persisted locally across app launches.
+            try registry.register(UserDefaultsPreferencesStore())
             let preferences = try registry.requireOne(PreferencesStore.self)
-            self.preferences = preferences
+            let settingsManager = SettingsManager(preferences: preferences, bus: bus)
+            self.settingsManager = settingsManager
             // Context sources. Weather (FR-08): Open-Meteo is free with no key, and needs only a
             // rounded location. Calendar (FR-11): today's events, read on the phone, to judge
             // formality. Each asks for its permission on first use (NFR-07). The UI tests run
@@ -82,7 +88,7 @@ struct QuickdressApp: App {
                 bus: bus
             )
             _today = State(initialValue: TodayViewModel(engine: engine, manager: manager, bus: bus))
-            _settings = State(initialValue: SettingsViewModel(preferences: preferences, bus: bus))
+            _settings = State(initialValue: SettingsViewModel(settings: settingsManager))
             _wardrobe = State(initialValue: WardrobeViewModel(manager: manager, bus: bus))
             _addItem = State(initialValue: AddItemFlow(sources: sources, manager: manager))
         } catch {
@@ -93,7 +99,7 @@ struct QuickdressApp: App {
     var body: some Scene {
         WindowGroup {
             TabView(selection: $tab) {
-                TodayView(model: today, addItem: addItem, settings: settings, preferences: preferences)
+                TodayView(model: today, addItem: addItem, settings: settings, settingsManager: settingsManager)
                     .tabItem { Label("Today", systemImage: "calendar") }
                     .tag(AppTab.today)
                     .toolbarBackground(Theme.ground, for: .tabBar)

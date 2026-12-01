@@ -15,7 +15,7 @@ public final class SwiftDataItemStore: ItemStore {
 
     public static func makeContainer(inMemory: Bool = false) throws -> ModelContainer {
         try ModelContainer(
-            for: ItemRecord.self,
+            for: ItemRecord.self, WearRecordEntity.self,
             configurations: ModelConfiguration(isStoredInMemoryOnly: inMemory)
         )
     }
@@ -40,16 +40,20 @@ public final class SwiftDataItemStore: ItemStore {
         try context.save()
     }
 
-    // TODO(Sprint 2, wear log owner): replace this in-memory stand-in with a SwiftData
-    // record so the wear log survives a relaunch (FR-09, NFR-06).
-    private var wearLog: [WearRecord] = []
-
+    /// Returns wear records on or after `date`, oldest first (FR-09).
     public func fetchWearLog(since date: Date) throws -> [WearRecord] {
-        wearLog.filter { $0.date >= date }.sorted { $0.date < $1.date }
+        let descriptor = FetchDescriptor<WearRecordEntity>(
+            predicate: #Predicate { $0.date >= date },
+            sortBy: [SortDescriptor(\.date)]
+        )
+        return try context.fetch(descriptor).map { try $0.toDomain() }
     }
 
+    /// Persists the combination of item IDs that made up the worn outfit (FR-09, NFR-06).
     public func logWorn(_ outfit: Outfit, on date: Date) throws {
-        wearLog.append(WearRecord(date: date, combination: outfit.combination))
+        let record = WearRecord(date: date, combination: outfit.combination)
+        context.insert(WearRecordEntity(record))
+        try context.save()
     }
 
     private func record(for itemID: UUID) throws -> ItemRecord? {

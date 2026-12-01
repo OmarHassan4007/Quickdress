@@ -1,9 +1,8 @@
 import Foundation
 import QuickdressCore
 
-/// Holds the filters and settings in memory until part D's `UserDefaultsPreferencesStore`
-/// lands. Nothing here survives a relaunch. To switch, register D's store in
-/// `QuickdressApp` instead of this one and delete this file.
+/// In-memory preferences used by tests and previews. The production app registers
+/// `UserDefaultsPreferencesStore` so settings survive relaunches.
 @MainActor
 final class StandInPreferencesStore: PreferencesStore {
     let id = "preferences.standin"
