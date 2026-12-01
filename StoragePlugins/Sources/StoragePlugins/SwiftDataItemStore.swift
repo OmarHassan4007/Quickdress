@@ -15,7 +15,7 @@ public final class SwiftDataItemStore: ItemStore {
 
     public static func makeContainer(inMemory: Bool = false) throws -> ModelContainer {
         try ModelContainer(
-            for: ItemRecord.self, WearRecordEntity.self,
+            for: ItemRecord.self, WearRecordEntity.self, DayOutfitEntity.self,
             configurations: ModelConfiguration(isStoredInMemoryOnly: inMemory)
         )
     }
@@ -53,6 +53,22 @@ public final class SwiftDataItemStore: ItemStore {
     public func logWorn(_ outfit: Outfit, on date: Date) throws {
         let record = WearRecord(date: date, combination: outfit.combination)
         context.insert(WearRecordEntity(record))
+        try context.save()
+    }
+
+    /// The outfit saved for the day starting at `day`. An unreadable record counts as none.
+    public func fetchSavedDay(for day: Date) throws -> SavedDay? {
+        var descriptor = FetchDescriptor<DayOutfitEntity>(predicate: #Predicate { $0.day == day })
+        descriptor.fetchLimit = 1
+        return try? context.fetch(descriptor).first?.toDomain()
+    }
+
+    /// Replaces the saved day: only the latest outfit is kept.
+    public func saveDay(_ saved: SavedDay) throws {
+        for old in try context.fetch(FetchDescriptor<DayOutfitEntity>()) {
+            context.delete(old)
+        }
+        context.insert(try DayOutfitEntity(saved))
         try context.save()
     }
 

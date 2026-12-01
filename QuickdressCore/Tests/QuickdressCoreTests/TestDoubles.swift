@@ -3,6 +3,7 @@ import QuickdressCore
 
 enum TestError: Error {
     case saveFailed
+    case noOutfit
 }
 
 extension ClothingItem {
@@ -53,6 +54,16 @@ final class InMemoryItemStore: ItemStore {
     func logWorn(_ outfit: Outfit, on date: Date) throws {
         wearLog.append(WearRecord(date: date, combination: outfit.combination))
     }
+
+    var savedDay: SavedDay?
+
+    func fetchSavedDay(for day: Date) throws -> SavedDay? {
+        savedDay?.day == day ? savedDay : nil
+    }
+
+    func saveDay(_ saved: SavedDay) throws {
+        savedDay = saved
+    }
 }
 
 /// A plug-in with a chosen id and priority, for testing the registry.
@@ -98,6 +109,9 @@ final class FakeContextSource: ContextSource {
     let facet: ContextFacet
     var available = true
     var result: Result<ContextContribution, Error>
+    /// How long `contribute` takes before it answers, for testing the time limit.
+    var delay: Duration?
+    private(set) var calls = 0
 
     init(id: String, facet: ContextFacet, priority: Int = 0, result: Result<ContextContribution, Error>) {
         self.id = id
@@ -109,7 +123,11 @@ final class FakeContextSource: ContextSource {
     func isAvailable() async -> Bool { available }
 
     func contribute(for date: Date) async throws -> ContextContribution {
-        try result.get()
+        calls += 1
+        if let delay {
+            try await Task.sleep(for: delay)
+        }
+        return try result.get()
     }
 }
 
@@ -119,6 +137,10 @@ final class FakeRecommender: Recommender {
     let priority: Int
     var available = true
     var result: Result<Outfit, Error>
+    /// How long `recommend` takes before it answers, for testing the time limit.
+    var delay: Duration?
+    private(set) var calls = 0
+    private(set) var lastEnvironment: RecommenderEnvironment?
 
     init(id: String, priority: Int = 0, result: Result<Outfit, Error>) {
         self.id = id
@@ -126,10 +148,65 @@ final class FakeRecommender: Recommender {
         self.result = result
     }
 
-    func isAvailable(_ environment: RecommenderEnvironment) async -> Bool { available }
+    func isAvailable(_ environment: RecommenderEnvironment) async -> Bool {
+        lastEnvironment = environment
+        return available
+    }
 
     func recommend(_ request: OutfitRequest) async throws -> Outfit {
-        try result.get()
+        calls += 1
+        if let delay {
+            try await Task.sleep(for: delay)
+        }
+        return try result.get()
+    }
+}
+
+/// A recommender that takes the first item in each slot, skipping excluded combinations.
+final class FirstFitRecommender: Recommender {
+    let id: String
+    let priority: Int
+
+    init(id: String = "test.firstfit", priority: Int = 0) {
+        self.id = id
+        self.priority = priority
+    }
+
+    func isAvailable(_ environment: RecommenderEnvironment) async -> Bool { true }
+
+    func recommend(_ request: OutfitRequest) async throws -> Outfit {
+        let slots = request.requiredSlots
+        var chosen: [Slot: UUID] = [:]
+
+        func walk(_ depth: Int) -> Bool {
+            if depth == slots.count {
+                return !request.excluded.contains(Set(chosen.values))
+            }
+            let slot = slots[depth]
+            for item in request.candidates[slot] ?? [] {
+                chosen[slot] = item.id
+                if walk(depth + 1) { return true }
+            }
+            chosen[slot] = nil
+            return false
+        }
+
+        guard walk(0) else { throw TestError.noOutfit }
+        return Outfit(date: request.context.date, pieces: chosen)
+    }
+}
+
+/// An alternatives provider that returns a fixed list.
+final class FakeAlternatives: AlternativesProvider {
+    let id = "test.alternatives"
+    var result: [ClothingItem]
+
+    init(result: [ClothingItem] = []) {
+        self.result = result
+    }
+
+    func alternatives(for slot: Slot, in outfit: Outfit, request: OutfitRequest) -> [ClothingItem] {
+        result
     }
 }
 

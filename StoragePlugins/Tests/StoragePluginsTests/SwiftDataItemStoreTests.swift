@@ -13,6 +13,43 @@ final class SwiftDataItemStoreTests: XCTestCase {
         ClothingItem(category: category, colour: colour, warmth: 3, formality: 2, comfort: 4, seasons: [.autumn])
     }
 
+    private func savedDay(_ day: Date, filters: DailyFilters = DailyFilters()) -> SavedDay {
+        let outfit = Outfit(
+            date: day,
+            pieces: [.top: UUID(), .bottom: UUID(), .shoes: UUID()]
+        )
+        return SavedDay(day: day, outfit: outfit, shown: [outfit.combination], filters: filters)
+    }
+
+    func testNoSavedDayAtFirst() throws {
+        XCTAssertNil(try makeStore().fetchSavedDay(for: Date(timeIntervalSince1970: 0)))
+    }
+
+    func testASavedDayComesBackUnchanged() throws {
+        let store = try makeStore()
+        let day = Date(timeIntervalSince1970: 1_800_000_000)
+        let saved = savedDay(day, filters: DailyFilters(transport: .walking, comfortPriority: .high, formalityOverride: 3))
+
+        try store.saveDay(saved)
+
+        XCTAssertEqual(try store.fetchSavedDay(for: day), saved)
+    }
+
+    func testSavingAgainReplacesTheDayAndOnlyTheLatestIsKept() throws {
+        let store = try makeStore()
+        let first = Date(timeIntervalSince1970: 1_800_000_000)
+        let second = first.addingTimeInterval(86_400)
+        let replacement = savedDay(first)
+
+        try store.saveDay(savedDay(first))
+        try store.saveDay(replacement)
+        XCTAssertEqual(try store.fetchSavedDay(for: first), replacement)
+
+        try store.saveDay(savedDay(second))
+        XCTAssertNil(try store.fetchSavedDay(for: first))
+        XCTAssertNotNil(try store.fetchSavedDay(for: second))
+    }
+
     func testEmptyStoreHasNoItems() throws {
         XCTAssertEqual(try makeStore().fetchItems(), [])
     }

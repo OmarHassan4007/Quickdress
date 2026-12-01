@@ -4,6 +4,7 @@ import StoragePlugins
 import CapturePlugins
 import ContextPlugins
 import FilterPlugins
+import RecommenderPlugins
 
 @main
 struct QuickdressApp: App {
@@ -19,6 +20,7 @@ struct QuickdressApp: App {
     @State private var tab = AppTab.today
 
     init() {
+        LaunchSignpost.begin()
         Theme.registerFonts()
         let bus = EventBus()
         do {
@@ -79,9 +81,11 @@ struct QuickdressApp: App {
                 try registry.register(EventKitCalendarSource())
             }
             let contextBuilder = ContextBuilder(registry: registry, preferences: preferences, bus: bus)
-            // Week 2: replace the stand-in with the real OutfitEngine once it adopts TodayEngine.
-            let engine = StandInOutfitEngine(
-                manager: manager,
+            // The rule-based recommender is the last one asked, and also ranks the swap choices.
+            // It is the only recommender until the Gemini one (FR-22) is registered.
+            try registry.register(RuleBasedRecommender())
+            let engine = OutfitEngine(
+                registry: registry,
                 items: try registry.requireOne(ItemStore.self),
                 preferences: preferences,
                 contextBuilder: contextBuilder,
