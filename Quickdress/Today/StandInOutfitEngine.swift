@@ -4,16 +4,18 @@ import RecommenderPlugins
 
 /// Stands in for the real `OutfitEngine` (part A, week 2) so the Today screen works now.
 ///
-/// It uses the real rule-based recommender, logs worn outfits through the item store, and reads
-/// the daily filters and no-repeat period from the preferences store. It skips the context
-/// sources and the filter plug-ins: there is no forecast or calendar yet, every item is a
-/// candidate, and only the formality override changes the scores. Today's outfit is kept in
-/// memory only. Delete this file once `OutfitEngine` adopts `TodayEngine`.
+/// It gets the day's weather and events from `ContextBuilder` (whatever context sources are
+/// registered), uses the real rule-based recommender, logs worn outfits through the item store,
+/// and reads the filters and no-repeat period from the preferences store. It skips the filter
+/// plug-ins (part D): every item is a candidate, and only the weather and the formality change
+/// the scores. Today's outfit is kept in memory only. Delete this file once `OutfitEngine`
+/// adopts `TodayEngine`.
 @MainActor
 final class StandInOutfitEngine: TodayEngine {
     private let manager: WardrobeManager
     private let items: any ItemStore
     private let preferences: any PreferencesStore
+    private let contextBuilder: ContextBuilder
     private let bus: EventBus
     private let recommender: RuleBasedRecommender
     private let calendar: Calendar
@@ -23,11 +25,15 @@ final class StandInOutfitEngine: TodayEngine {
     /// Combinations already shown today, so New outfit never repeats one.
     private var shownToday: [Combination] = []
     private var day: Date?
+    /// Today's weather and events, fetched once a day. The filters are laid over it fresh each
+    /// time (`context()`), so changing them never fetches the weather again.
+    private var fetched: DailyContext?
 
     init(
         manager: WardrobeManager,
         items: any ItemStore,
         preferences: any PreferencesStore,
+        contextBuilder: ContextBuilder,
         bus: EventBus,
         recommender: RuleBasedRecommender = RuleBasedRecommender(),
         calendar: Calendar = .current,
@@ -36,6 +42,7 @@ final class StandInOutfitEngine: TodayEngine {
         self.manager = manager
         self.items = items
         self.preferences = preferences
+        self.contextBuilder = contextBuilder
         self.bus = bus
         self.recommender = recommender
         self.calendar = calendar
@@ -44,15 +51,29 @@ final class StandInOutfitEngine: TodayEngine {
 
     func today() async throws -> DayPlan {
         startNewDayIfNeeded()
+        let hadToFallBack = fetched?.isDegraded ?? true
+        if hadToFallBack {
+            // First load of the day, or the sources failed last time (offline, or the location
+            // prompt was still open): ask them again.
+            fetched = await contextBuilder.buildContext(for: now())
+        }
         let wardrobe = try manager.allItems()
+        // Keep today's outfit unless a piece was deleted, or fresh weather now calls for a coat
+        // (or no longer does). A worn outfit is always kept.
         if let current, isStillValid(current, in: wardrobe) {
-            return try plan(for: current, wardrobe: wardrobe)
+            let sameSlots = current.pieces.keys.sorted(by: Self.slotOrder) == slots(for: wardrobe)
+            if try sameSlots || isWorn(current) {
+                return try plan(for: current, wardrobe: wardrobe)
+            }
         }
         return try generate(from: wardrobe)
     }
 
     func newOutfit() async throws -> DayPlan {
         startNewDayIfNeeded()
+        if fetched == nil {
+            fetched = await contextBuilder.buildContext(for: now())
+        }
         let wardrobe = try manager.allItems()
         do {
             return try generate(from: wardrobe)
@@ -66,6 +87,9 @@ final class StandInOutfitEngine: TodayEngine {
 
     func regenerate() async throws -> DayPlan {
         startNewDayIfNeeded()
+        if fetched == nil {
+            fetched = await contextBuilder.buildContext(for: now())
+        }
         current = nil
         shownToday = []
         return try generate(from: try manager.allItems())
@@ -98,12 +122,22 @@ final class StandInOutfitEngine: TodayEngine {
 
     // MARK: - Internals
 
-    private func generate(from wardrobe: [ClothingItem]) throws -> DayPlan {
-        let context = makeContext()
+    private static func slotOrder(_ lhs: Slot, _ rhs: Slot) -> Bool {
+        (Slot.allCases.firstIndex(of: lhs) ?? 0) < (Slot.allCases.firstIndex(of: rhs) ?? 0)
+    }
+
+    /// Top, bottom and shoes, plus outerwear when the weather calls for it and the wardrobe has
+    /// some. A missing coat never stops the outfit (Design Specification, section 2.2).
+    private func slots(for wardrobe: [ClothingItem]) -> [Slot] {
         var slots: [Slot] = [.top, .bottom, .shoes]
-        if context.needsOuterwear {
+        if context().needsOuterwear, wardrobe.contains(where: { $0.category == .outerwear }) {
             slots.append(.outerwear)
         }
+        return slots.sorted(by: Self.slotOrder)
+    }
+
+    private func generate(from wardrobe: [ClothingItem]) throws -> DayPlan {
+        let slots = slots(for: wardrobe)
         let missing = slots.filter { slot in !wardrobe.contains { $0.category == slot } }
         guard missing.isEmpty else { throw TodayEngineError.missing(missing) }
 
@@ -115,12 +149,12 @@ final class StandInOutfitEngine: TodayEngine {
         return try plan(for: outfit, wardrobe: wardrobe)
     }
 
-    /// Today's context from the saved filters. The formality is the override when there is one,
-    /// otherwise 2, as on a day with no formal event (Design Specification, Table 5).
-    private func makeContext() -> DailyContext {
-        let filters = preferences.filters
-        let formality = filters.formalityOverride.map { min(max($0, 1), 5) } ?? 2
-        return DailyContext(date: now(), filters: filters, formality: formality)
+    /// Today's fetched weather and events with the current filters and the formality they give.
+    private func context() -> DailyContext {
+        var context = fetched ?? DailyContext(date: now())
+        context.filters = preferences.filters
+        context.formality = ContextBuilder.formality(of: context.events, filters: context.filters)
+        return context
     }
 
     private var noRepeatDays: Int {
@@ -128,7 +162,7 @@ final class StandInOutfitEngine: TodayEngine {
     }
 
     private func makeRequest(from wardrobe: [ClothingItem], slots: [Slot], excludingShown: Bool) throws -> OutfitRequest {
-        let context = makeContext()
+        let context = context()
         let today = calendar.startOfDay(for: now())
         let since = calendar.date(byAdding: .day, value: -max(noRepeatDays, 14), to: today) ?? today
         let log = try items.fetchWearLog(since: since)
@@ -161,7 +195,7 @@ final class StandInOutfitEngine: TodayEngine {
     private func plan(for outfit: Outfit, wardrobe: [ClothingItem]) throws -> DayPlan {
         let byID = Dictionary(wardrobe.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let pieces = outfit.pieces.compactMapValues { byID[$0] }
-        return DayPlan(outfit: outfit, pieces: pieces, context: makeContext(), isWorn: try isWorn(outfit))
+        return DayPlan(outfit: outfit, pieces: pieces, context: context(), isWorn: try isWorn(outfit))
     }
 
     private func isWorn(_ outfit: Outfit) throws -> Bool {
@@ -182,6 +216,7 @@ final class StandInOutfitEngine: TodayEngine {
             day = today
             current = nil
             shownToday = []
+            fetched = nil
         }
     }
 }

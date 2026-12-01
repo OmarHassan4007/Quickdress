@@ -12,6 +12,7 @@ struct TodayView: View {
     let preferences: any PreferencesStore
     @State private var showsFilters = false
     @State private var showsSettings = false
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         NavigationStack {
@@ -47,6 +48,13 @@ struct TodayView: View {
                 }
         }
         .task { await model.load() }
+        // Coming back to the app, or closing the location prompt, can bring the weather that
+        // was missing; the engine only asks the sources again when the last try fell back.
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                Task { await model.load() }
+            }
+        }
         .sheet(item: $model.swapChoice) { choice in
             SwapSheet(choice: choice, photo: model.photo(for:)) { item in
                 Task { await model.choose(item, for: choice.slot) }
@@ -174,6 +182,7 @@ struct DayTicketView: View {
                         .accessibilityIdentifier("today.offline")
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.leading, 40)
         .padding(.trailing, 14)
@@ -236,6 +245,8 @@ private struct TicketLine: View {
                 .font(.ticket(13.5, relativeTo: .footnote))
                 .lineLimit(2)
                 .minimumScaleFactor(0.75)
+                // Width goes to the value first; the leader only takes what is left.
+                .layoutPriority(1)
         }
         .foregroundStyle(Theme.printInk)
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)

@@ -26,6 +26,7 @@ struct DayTicket: Equatable {
         spokenDate = Self.format(date, "d MMMM", locale: .current, calendar: calendar)
 
         var lines: [Line] = []
+        // The temperature is the feels-like average from 08:00 to 20:00 (Forecast).
         lines.append(Line(name: String(localized: "Weather"), value: Self.weatherValue(context)))
         let event = Self.headlineEvent(context)
         if let event {
@@ -53,7 +54,7 @@ struct DayTicket: Equatable {
         }
         let temperature = Int(forecast.averageApparentTemperature.rounded())
         let rain = Int((forecast.precipitationChance * 100).rounded())
-        return String(localized: "\(temperature)° feels like, \(rain)% rain")
+        return String(localized: "\(temperature)°, \(rain)% rain")
     }
 
     /// The event that explains the day's formality: the first formal one, otherwise the first one.

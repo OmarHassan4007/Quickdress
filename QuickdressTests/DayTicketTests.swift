@@ -27,7 +27,7 @@ final class DayTicketTests: XCTestCase {
 
         XCTAssertEqual(ticket.stamp, "06 NOV")
         XCTAssertEqual(ticket.lines, [
-            .init(name: "Weather", value: "21° feels like, 10% rain"),
+            .init(name: "Weather", value: "21°, 10% rain"),
             .init(name: "10:00", value: "Group presentation: smart"),
             .init(name: "Travel", value: "Transit"),
         ])

@@ -2,6 +2,7 @@ import SwiftUI
 import QuickdressCore
 import StoragePlugins
 import CapturePlugins
+import ContextPlugins
 
 @main
 struct QuickdressApp: App {
@@ -59,11 +60,22 @@ struct QuickdressApp: App {
             try registry.register(StandInPreferencesStore())
             let preferences = try registry.requireOne(PreferencesStore.self)
             self.preferences = preferences
+            // Weather (FR-08): Open-Meteo is free with no key, and needs only a rounded location.
+            // The UI tests run without it, so they stay offline and see no location prompt.
+            var usesWeather = true
+            #if DEBUG
+            usesWeather = !UITestSupport.isUITesting
+            #endif
+            if usesWeather {
+                try registry.register(OpenMeteoSource(location: CoreLocationProvider()))
+            }
+            let contextBuilder = ContextBuilder(registry: registry, preferences: preferences, bus: bus)
             // Week 2: replace the stand-in with the real OutfitEngine once it adopts TodayEngine.
             let engine = StandInOutfitEngine(
                 manager: manager,
                 items: try registry.requireOne(ItemStore.self),
                 preferences: preferences,
+                contextBuilder: contextBuilder,
                 bus: bus
             )
             _today = State(initialValue: TodayViewModel(engine: engine, manager: manager, bus: bus))

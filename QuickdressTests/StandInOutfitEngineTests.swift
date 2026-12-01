@@ -17,6 +17,8 @@ final class StandInOutfitEngineTests: XCTestCase {
     }
 
     private let preferences = StandInPreferencesStore()
+    /// Context sources for the engine's ContextBuilder. Empty means no weather, as in the UI tests.
+    private let registry = PluginRegistry()
 
     private func makeEngine(_ pieces: [ClothingItem]) throws -> (StandInOutfitEngine, TestWardrobe) {
         let wardrobe = TestWardrobe()
@@ -27,6 +29,7 @@ final class StandInOutfitEngineTests: XCTestCase {
             manager: wardrobe.manager,
             items: wardrobe.items,
             preferences: preferences,
+            contextBuilder: ContextBuilder(registry: registry, preferences: preferences, bus: wardrobe.bus, timeout: .milliseconds(200)),
             bus: wardrobe.bus,
             calendar: calendar,
             now: { [unowned self] in self.clock }
@@ -162,5 +165,94 @@ final class StandInOutfitEngineTests: XCTestCase {
         let tomorrow = try await engine.today()
 
         XCTAssertEqual(tomorrow.outfit.combination, worn.outfit.combination)
+    }
+
+    // MARK: - Weather (FR-08)
+
+    private func forecast(_ temperature: Double, rain: Double = 0) -> Forecast {
+        Forecast(date: clock, averageApparentTemperature: temperature, precipitationChance: rain, fetchedAt: clock)
+    }
+
+    private let coat = ClothingItem(category: .outerwear, colour: .grey, warmth: 5, formality: 3, comfort: 3, seasons: [.winter])
+
+    func testAColdDayAddsACoat() async throws {
+        try registry.register(FakeWeather(.success(forecast(12))))
+        let (engine, _) = try makeEngine(basics + [coat])
+
+        let plan = try await engine.today()
+
+        XCTAssertEqual(plan.context.forecast?.averageApparentTemperature, 12)
+        XCTAssertEqual(plan.outfit.pieces[.outerwear], coat.id)
+        XCTAssertEqual(Set(plan.pieces.keys), [.top, .bottom, .shoes, .outerwear])
+    }
+
+    func testAWarmDryDayNeedsNoCoat() async throws {
+        try registry.register(FakeWeather(.success(forecast(26, rain: 0.1))))
+        let (engine, _) = try makeEngine(basics + [coat])
+        let plan = try await engine.today()
+        XCTAssertNil(plan.outfit.pieces[.outerwear])
+    }
+
+    func testNoCoatInTheWardrobeStillGivesAnOutfit() async throws {
+        try registry.register(FakeWeather(.success(forecast(8))))
+        let (engine, _) = try makeEngine(basics)
+        let plan = try await engine.today()
+        XCTAssertEqual(Set(plan.pieces.keys), [.top, .bottom, .shoes])
+    }
+
+    func testAFailedSourceIsTriedAgainOnTheNextLoad() async throws {
+        let weather = FakeWeather(.failure(URLError(.notConnectedToInternet)))
+        try registry.register(weather)
+        let (engine, _) = try makeEngine(basics + [coat])
+
+        let offline = try await engine.today()
+        XCTAssertTrue(offline.context.isDegraded)
+        XCTAssertNil(offline.outfit.pieces[.outerwear])
+
+        weather.result = .success(forecast(10))
+        let online = try await engine.today()
+
+        XCTAssertFalse(online.context.isDegraded)
+        XCTAssertEqual(online.outfit.pieces[.outerwear], coat.id, "Fresh cold weather adds the coat")
+        XCTAssertEqual(weather.calls, 2)
+    }
+
+    func testTheWeatherIsFetchedOnceADay() async throws {
+        let weather = FakeWeather(.success(forecast(20)))
+        try registry.register(weather)
+        let (engine, _) = try makeEngine(basics)
+
+        _ = try await engine.today()
+        _ = try await engine.newOutfit()
+        preferences.filters.transport = .walking
+        let changed = try await engine.regenerate()
+        _ = try await engine.today()
+
+        XCTAssertEqual(weather.calls, 1)
+        XCTAssertEqual(changed.context.filters.transport, .walking, "New filters show without fetching again")
+
+        clock = clock.addingTimeInterval(24 * 3600)
+        _ = try await engine.today()
+        XCTAssertEqual(weather.calls, 2)
+    }
+}
+
+/// A weather source that returns what a test sets, and counts the calls.
+@MainActor
+final class FakeWeather: ContextSource {
+    let id = "test.weather"
+    let facet = ContextFacet.weather
+    var result: Result<Forecast, Error>
+    private(set) var calls = 0
+
+    init(_ result: Result<Forecast, Error>) {
+        self.result = result
+    }
+
+    func isAvailable() async -> Bool { true }
+
+    func contribute(for date: Date) async throws -> ContextContribution {
+        calls += 1
+        return .forecast(try result.get())
     }
 }

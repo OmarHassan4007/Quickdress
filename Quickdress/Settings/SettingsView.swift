@@ -80,6 +80,15 @@ struct SettingsView: View {
                 .font(.subheadline)
                 .foregroundStyle(Theme.secondaryInk)
                 .fixedSize(horizontal: false, vertical: true)
+            // Open-Meteo's data is CC BY 4.0, which asks for this credit.
+            Link(destination: URL(string: "https://open-meteo.com/")!) {
+                Text("Weather data by Open-Meteo.com (CC BY 4.0)")
+                    .font(.ticket(12.5, relativeTo: .footnote))
+                    .underline()
+                    .foregroundStyle(Theme.ink)
+            }
+            .frame(minHeight: 44)
+            .accessibilityIdentifier("settings.weatherCredit")
         }
     }
 }
