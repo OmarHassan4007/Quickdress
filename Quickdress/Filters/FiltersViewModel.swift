@@ -2,7 +2,7 @@ import Foundation
 import Observation
 import QuickdressCore
 
-/// The Filters screen: the day's transport mode, comfort priority and formality override (FR-10).
+/// The Filters screen: transport mode, comfort priority and formality override (FR-10).
 /// Changes stay in a draft until Apply, so closing the sheet changes nothing.
 @MainActor
 @Observable
@@ -10,12 +10,16 @@ final class FiltersViewModel {
     var draft: DailyFilters
     private(set) var saved: DailyFilters
 
-    @ObservationIgnored private var preferences: any PreferencesStore
+    @ObservationIgnored private let settings: SettingsManager
 
-    init(preferences: any PreferencesStore) {
-        self.preferences = preferences
-        saved = preferences.filters
-        draft = preferences.filters
+    init(settings: SettingsManager) {
+        self.settings = settings
+        saved = settings.filters
+        draft = settings.filters
+    }
+
+    convenience init(preferences: any PreferencesStore) {
+        self.init(settings: SettingsManager(preferences: preferences, bus: EventBus()))
     }
 
     var hasChanges: Bool { draft != saved }
@@ -24,7 +28,7 @@ final class FiltersViewModel {
     @discardableResult
     func apply() -> Bool {
         guard hasChanges else { return false }
-        preferences.filters = draft
+        settings.filters = draft
         saved = draft
         return true
     }

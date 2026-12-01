@@ -9,7 +9,7 @@ struct TodayView: View {
     @Bindable var model: TodayViewModel
     let addItem: AddItemFlow
     let settings: SettingsViewModel
-    let preferences: any PreferencesStore
+    let settingsManager: SettingsManager
     @State private var showsFilters = false
     @State private var showsSettings = false
     @Environment(\.scenePhase) private var scenePhase
@@ -61,7 +61,7 @@ struct TodayView: View {
             }
         }
         .sheet(isPresented: $showsFilters) {
-            FiltersView(preferences: preferences) {
+            FiltersView(settings: settingsManager) {
                 Task { await model.filtersChanged() }
             }
         }

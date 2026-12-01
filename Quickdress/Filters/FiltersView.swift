@@ -8,6 +8,11 @@ struct FiltersView: View {
     let onApply: () -> Void
     @Environment(\.dismiss) private var dismiss
 
+    init(settings: SettingsManager, onApply: @escaping () -> Void) {
+        _model = State(initialValue: FiltersViewModel(settings: settings))
+        self.onApply = onApply
+    }
+
     init(preferences: any PreferencesStore, onApply: @escaping () -> Void) {
         _model = State(initialValue: FiltersViewModel(preferences: preferences))
         self.onApply = onApply
