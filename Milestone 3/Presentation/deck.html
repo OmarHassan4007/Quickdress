@@ -1,0 +1,597 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quickdress Sprint 2</title>
+<style>
+@font-face { font-family: "Pragati Narrow"; src: url("assets/fonts/PragatiNarrow-Bold.ttf"); font-weight: 700; }
+@font-face { font-family: "Chivo Mono"; src: url("assets/fonts/ChivoMono-Regular.ttf"); font-weight: 400; }
+@font-face { font-family: "Chivo Mono"; src: url("assets/fonts/ChivoMono-Medium.ttf"); font-weight: 500; }
+
+:root {
+  --ground: #F3F1EC;
+  --paper: #FCFBF8;
+  --ink: #141414;
+  --ink-2: #57534C;
+  --rule: #141414;
+  --stamp: #C2185B;
+  --top: #BDE8D2; --bottom: #F7B9C8; --outer: #BFD9F2; --shoes: #D9C6F0; --acc: #F9C9A6;
+  --string: #B59E70;
+  --display: "Pragati Narrow", "Arial Narrow", sans-serif;
+  --mono: "Chivo Mono", ui-monospace, monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+::selection { background: var(--top); color: var(--ink); }
+html, body { background: #2a2826; }
+body { font-family: var(--mono); color: var(--ink); -webkit-font-smoothing: antialiased; font-variant-ligatures: none; }
+
+/* One slide is one sheet of the order's paperwork, 2688 x 1520 design pixels. */
+.deck { display: flex; flex-direction: column; align-items: center; gap: 24px; padding: 0 0 40px; }
+.slide {
+  position: relative; width: 2688px; height: 1520px; overflow: hidden; flex: none;
+  background: var(--ground) url("assets/plates/sheet.jpg") center / cover no-repeat; transform-origin: top center;
+}
+
+.display { font-family: var(--display); font-weight: 700; letter-spacing: -0.005em; line-height: 0.9; }
+.mono { font-family: var(--mono); }
+.abs { position: absolute; }
+
+/* ---------- Slide 1: the order form ---------- */
+.s1-title { left: 4.69%; top: 6.6%; font-size: 156px; white-space: nowrap; }
+.s1-order { left: 5.36%; top: 19.8%; font-size: 55px; font-weight: 500; letter-spacing: 0.04em; white-space: pre; }
+.dash { height: 4px; background: repeating-linear-gradient(90deg, var(--ink) 0 22px, transparent 22px 36px); }
+.s1-rule { left: 3.4%; top: 25.9%; width: 63.8%; }
+
+.form {
+  position: absolute; left: 3.4%; top: 30%; width: 63%; height: 57.2%;
+  border: 4px solid var(--rule); border-collapse: collapse; table-layout: fixed;
+  font-family: var(--mono); font-size: 45px; line-height: 1.18;
+}
+.form th, .form td { border: 4px solid var(--rule); text-align: left; vertical-align: middle; padding: 0 26px; }
+.form th { font-weight: 500; font-size: 51px; letter-spacing: 0.03em; height: 104px; }
+#s1 .form tbody tr { height: 148px; }
+.form td.status { position: relative; }
+.form td.status img { position: absolute; left: 50%; top: 50%; width: 72%; height: auto; transform: translate(-50%, -52%); }
+.form td.stamped { position: relative; }
+.form td.stamped img { position: absolute; left: 50%; top: 50%; height: 80%; width: auto; transform: translate(-50%, -50%); }
+.backlog-note { left: 3.4%; top: 88.6%; font-size: 36px; font-weight: 500; letter-spacing: 0.03em; }
+
+.garment { left: 65.5%; top: 22%; width: 34%; height: 59%; object-fit: contain; }
+.tag {
+  position: absolute; left: 84%; top: 42.4%; width: 12.6%; height: 9.4%;
+  display: grid; place-items: center; transform: rotate(-15deg) translate(-4%, 4%); transform-origin: 20% 50%;
+}
+.tag-shape { position: absolute; inset: 0; background: var(--outer); clip-path: polygon(10% 0, 100% 0, 100% 100%, 10% 100%, 0 70%, 0 30%);
+  filter: drop-shadow(0 4px 4px rgba(0,0,0,.18)); }
+.tag-hole { position: absolute; left: 5%; top: 44%; width: 16px; height: 16px; border-radius: 50%; background: var(--ink); }
+.tag-text { position: relative; margin-left: 12%; font-size: 52px; font-weight: 500; white-space: nowrap; border-bottom: 5px solid var(--ink); line-height: 1.15; }
+
+/* ---------- shared pieces for the other sheets ---------- */
+.head { left: 4.6%; top: 6.4%; font-size: 118px; max-width: 64%; }
+.kicker-line { left: 4.9%; top: 16.8%; font-size: 44px; font-weight: 500; letter-spacing: 0.04em; white-space: pre; }
+.rule-top { left: 3.4%; top: 21.6%; width: 93.2%; }
+.slip { /* a pickup slip: the line item's own small receipt */
+  position: absolute; background: #FCFBF8; padding: 52px 56px 64px;
+  box-shadow: 0 6px 14px rgba(60,48,32,.14);
+  font-size: 40px; line-height: 1.45;
+}
+.slip h3 { font-family: var(--mono); font-weight: 500; font-size: 42px; letter-spacing: 0.05em; margin-bottom: 22px; }
+.slip .line { display: flex; gap: 18px; align-items: baseline; }
+.slip .line .k { flex: none; }
+.slip .line .lead { flex: 1; border-bottom: 5px dotted var(--ink); transform: translateY(-10px); min-width: 30px; }
+.slip .line .v { flex: none; text-align: right; }
+.slip p { margin-top: 24px; color: var(--ink); font-size: 38px; line-height: 1.42; }
+.slip .stamp { display: block; width: 250px; margin: 26px 0 -24px auto; }
+/* The one motion moment: a stamp lands on each line item as its sheet comes into view. */
+@media (prefers-reduced-motion: no-preference) {
+  .presenting .stamp-in { animation: stamp .42s cubic-bezier(.2,1.4,.4,1) both; }
+  @keyframes stamp { from { opacity: 0; transform: translate(-50%, -52%) scale(1.6) rotate(-6deg); } 60% { opacity: 1; } to { opacity: 1; } }
+  .presenting .slip .stamp-in, .presenting .receipt .stamp-in { animation-name: stamp-slip; }
+  @keyframes stamp-slip { from { opacity: 0; transform: scale(1.6) rotate(-6deg); } 60% { opacity: 1; } to { opacity: 1; transform: none; } }
+}
+.phone { position: absolute; border-radius: 60px; overflow: hidden; box-shadow: 0 18px 34px rgba(40,32,20,.22), 0 0 0 3px rgba(20,20,20,.08); background: var(--ground); }
+.phone img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cap { position: absolute; font-size: 34px; color: var(--ink-2); text-align: center; }
+.note { position: absolute; font-size: 38px; line-height: 1.42; color: var(--ink); }
+.pill { display: inline-block; padding: 4px 18px 6px; background: var(--ink); color: #FCFBF8; font-weight: 500; }
+
+/* team tags */
+.staff { position: absolute; left: 4.6%; right: 4.6%; top: 27%; height: 62%; display: grid; grid-template-columns: repeat(5, 1fr); gap: 46px; }
+.staff .card { position: relative; padding: 210px 34px 40px; }
+.staff .card .hang { position: absolute; left: 50%; top: 0; width: 4px; height: 120px; background: var(--string); }
+.staff .card .t { position: absolute; left: 0; right: 0; top: 100px; height: 150px; display: grid; place-items: center; }
+.staff .card .t .shape { position: absolute; inset: 0; clip-path: polygon(12% 0, 100% 0, 100% 100%, 12% 100%, 0 70%, 0 30%); filter: drop-shadow(0 4px 4px rgba(0,0,0,.18)); }
+.staff .card .t span { position: relative; font-family: var(--display); font-size: 46px; padding-left: 9%; white-space: nowrap; }
+.staff .card .t i { position: absolute; left: 4%; top: 44%; width: 16px; height: 16px; border-radius: 50%; background: var(--ink); }
+.staff .card ul { list-style: none; font-size: 36px; line-height: 1.38; margin-top: 60px; }
+.staff .card li + li { margin-top: 18px; }
+.staff .card .ev { margin-top: 28px; font-size: 34px; color: var(--ink); }
+
+/* receipt for test results */
+.receipt { position: absolute; background: #FCFBF8; box-shadow: 0 8px 18px rgba(60,48,32,.15); padding: 60px 70px 80px; font-size: 42px; line-height: 1.55; }
+.receipt .row { display: flex; gap: 20px; align-items: baseline; }
+.receipt .row .lead { flex: 1; border-bottom: 5px dotted var(--ink); transform: translateY(-11px); }
+.receipt .row.total { font-weight: 500; font-size: 50px; margin-top: 14px; }
+.receipt .dash { margin: 26px 0; }
+.receipt .center { text-align: center; font-weight: 500; letter-spacing: 0.06em; }
+
+
+
+.pagenum { position: absolute; right: 3.6%; top: 7.4%; font-size: 40px; font-weight: 500; letter-spacing: 0.05em; color: var(--ink-2); }
+
+
+.slip.notes { left: 3.4%; right: 3.4%; top: 26%; bottom: 8.5%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; padding: 50px 0 40px; }
+.slip.notes > div { padding: 0 52px; }
+.slip.notes > div + div { border-left: 5px dashed var(--ink); }
+.slip.notes ul { list-style: none; }
+.slip.notes li { font-size: 38px; line-height: 1.38; padding-left: 52px; position: relative; }
+.slip.notes li + li { margin-top: 30px; }
+.slip.notes li::before { content: ""; position: absolute; left: 0; top: 13px; width: 24px; height: 24px; border: 4px solid var(--ink); }
+.slip.notes .done li::before { background: var(--ink); }
+
+/* High-level design slide: the whole microkernel */
+.mk { position: absolute; left: 3.4%; right: 3.4%; top: 23.6%; display: grid; gap: 22px; }
+.mk-band { position: relative; border: 4px solid var(--ink); background: #FCFBF8; padding: 74px 22px 20px; }
+.mk-band > .bname { position: absolute; left: 22px; top: 10px; font-family: var(--display); font-size: 42px; }
+.mk-band > .bname small { font-family: var(--mono); font-size: 30px; margin-left: 18px; }
+.mk-row { display: flex; gap: 18px; }
+.mk-row + .mk-row { margin-top: 16px; }
+.mk-c { position: relative; flex: 1; border: 3px solid var(--ink); background: #fff; padding: 12px 16px 14px; font-size: 28px; line-height: 1.25; }
+.mk-c b { display: block; font-family: var(--display); font-size: 36px; line-height: 1.05; margin-bottom: 4px; padding-right: 64px; }
+.mk-c.plan { border-style: dashed; background: transparent; }
+.mk-c .s1 { position: absolute; right: 10px; top: 10px; padding: 0 10px 2px; background: var(--top); border: 3px solid var(--ink); font-weight: 500; font-size: 24px; }
+.mk-if { flex: 1; text-align: center; border: 3px solid var(--ink); background: #EEF5FC; padding: 8px 6px 10px; font-family: var(--display); font-size: 32px; position: relative; }
+.mk-if i { display: block; font-family: var(--mono); font-style: normal; font-size: 22px; }
+.mk-if.plan { border-style: dashed; background: transparent; }
+.mk-if .s1 { position: absolute; right: 6px; top: 6px; padding: 0 8px 1px; background: var(--top); border: 3px solid var(--ink); font-family: var(--mono); font-weight: 500; font-size: 20px; }
+
+/* Slide-native UML: the Sprint 1 part of each diagram, set large enough to read from the back of a room. */
+.uml-bands { position: absolute; left: 3.4%; right: 3.4%; top: 24.2%; bottom: 10.4%; display: grid; grid-template-rows: 1fr 1fr 1fr; gap: 34px; }
+.uml-band { position: relative; border: 4px solid var(--ink); background: #FCFBF8; padding: 74px 26px 24px; display: flex; gap: 24px; align-items: stretch; }
+.uml-band > .bname { position: absolute; left: 24px; top: 12px; font-family: var(--display); font-size: 46px; }
+.uml-band > .bname small { font-family: var(--mono); font-size: 32px; margin-left: 20px; }
+.comp { position: relative; flex: 1; border: 3px solid var(--ink); padding: 18px 22px 20px; font-size: 33px; line-height: 1.28; background: #fff; }
+.comp i { display: block; font-style: normal; font-size: 28px; }
+.comp b { display: block; font-family: var(--display); font-size: 46px; font-weight: 700; line-height: 1.02; margin: 4px 0 8px; }
+.comp.plan { border-style: dashed; background: transparent; }
+.comp .s1 { position: absolute; right: 12px; top: 12px; padding: 2px 12px 4px; background: var(--top); border: 3px solid var(--ink); font-weight: 500; font-size: 26px; }
+.comp.iface { background: #EEF5FC; }
+.uml-legend { position: absolute; left: 3.4%; top: 90.6%; font-size: 32px; display: flex; gap: 46px; align-items: center; }
+.uml-legend .s1 { padding: 2px 12px 4px; background: var(--top); border: 3px solid var(--ink); font-weight: 500; }
+.uml-legend .dash-box { display: inline-block; width: 56px; height: 30px; border: 3px dashed var(--ink); vertical-align: middle; margin-right: 12px; }
+
+.seq { position: absolute; left: 3.4%; right: 3.4%; top: 24%; bottom: 7%; }
+.seq .lane { position: absolute; top: 0; width: 230px; margin-left: -115px; text-align: center; font-family: var(--display); font-size: 32px; line-height: 1.02; border: 3px solid var(--ink); background: #FCFBF8; padding: 12px 6px 14px; min-height: 92px; display: grid; place-items: center; }
+.seq .life { position: absolute; top: 96px; bottom: 0; width: 0; border-left: 3px dashed #8E8A82; }
+.seq .msg { position: absolute; height: 0; border-top: 4px solid var(--ink); }
+.seq .msg.ret { border-top-style: dashed; }
+.seq .msg::after { content: ""; position: absolute; top: -13px; border: 11px solid transparent; }
+.seq .msg.r::after { right: -4px; border-left: 18px solid var(--ink); border-right: 0; }
+.seq .msg.l::after { left: -4px; border-right: 18px solid var(--ink); border-left: 0; }
+.seq .lbl { position: absolute; font-size: 28px; white-space: nowrap; background: rgba(252,251,248,.92); padding: 0 8px; }
+.seq .self { position: absolute; width: 70px; height: 44px; border: 4px solid var(--ink); border-left: 0; }
+
+.cls { position: absolute; border: 4px solid var(--ink); background: #FCFBF8; font-size: 28px; line-height: 1.28; }
+.cls header { text-align: center; padding: 10px 12px 12px; border-bottom: 3px solid var(--ink); }
+.cls header i { display: block; font-style: normal; font-size: 25px; }
+.cls header b { font-family: var(--display); font-size: 40px; }
+.cls ul { list-style: none; padding: 12px 18px; }
+.cls ul + ul { border-top: 3px solid var(--ink); }
+.cls .real { padding: 8px 18px 12px; border-top: 3px dashed #8E8A82; font-size: 25px; }
+.cls-lines { position: absolute; inset: 0; pointer-events: none; }
+
+
+/* ---------- Sprint 2 additions ---------- */
+#s1 .form tbody tr { height: 104px; }
+#s1 .form { font-size: 40px; height: auto; }
+#s1 .form td.status img { width: 62%; }
+.tag.mint .tag-shape { background: var(--top); }
+.s2 { position: absolute; right: 10px; top: 10px; padding: 0 10px 2px; background: var(--bottom); border: 3px solid var(--ink); font-family: var(--mono); font-weight: 500; font-size: 24px; }
+.mk-if .s2 { right: 6px; top: 6px; padding: 0 8px 1px; font-size: 20px; }
+.uml-legend .s2b { padding: 2px 12px 4px; background: var(--bottom); border: 3px solid var(--ink); font-weight: 500; }
+
+/* The outfit pipeline */
+.pipe { position: absolute; left: 3.4%; right: 3.4%; top: 26.5%; display: flex; align-items: stretch; gap: 0; }
+.pipe .st { position: relative; flex: 1; background: #FCFBF8; border: 4px solid var(--ink); padding: 22px 22px 26px; font-size: 30px; line-height: 1.3; min-height: 400px; }
+.pipe .st.filter { background: #fff; }
+.pipe .st b { display: block; font-family: var(--display); font-size: 44px; line-height: 1.02; margin-bottom: 12px; }
+.pipe .st i { display: block; font-style: normal; font-size: 24px; color: var(--ink-2); margin-bottom: 8px; letter-spacing: .04em; }
+.pipe .arrow { flex: none; width: 54px; display: grid; place-items: center; font-size: 48px; font-weight: 500; }
+.pipe .group { position: absolute; top: -58px; font-size: 30px; font-weight: 500; letter-spacing: .05em; }
+.rules { position: absolute; left: 3.4%; right: 3.4%; top: 63%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; }
+.rules .slip { position: relative; padding: 36px 44px 44px; font-size: 34px; line-height: 1.38; }
+.rules .slip h3 { font-size: 34px; margin-bottom: 14px; }
+
+@media print {
+  @page { size: 2688px 1520px; margin: 0; }
+  html, body { background: none; }
+  .deck { padding: 0; gap: 0; display: block; }
+  .slide { break-after: page; }
+}
+</style>
+</head>
+<body>
+<main class="deck">
+
+<!-- 1. The order: Sprint 2 -->
+<section class="slide" id="s1" aria-label="Sprint 2 order">
+  <h1 class="abs display s1-title">Quickdress  Sprint 2</h1>
+  <p class="abs s1-order">ORDER No. 002   1 DEC 2026</p>
+  <div class="abs dash s1-rule"></div>
+  <table class="form">
+    <colgroup><col style="width:16%"><col style="width:48%"><col style="width:19%"><col style="width:17%"></colgroup>
+    <thead><tr><th>ITEM</th><th>STORY</th><th>OWNER</th><th>STATUS</th></tr></thead>
+    <tbody>
+      <tr><td>No. 006</td><td>Contracts, plug-in registry</td><td>Aya</td><td class="status"><img src="assets/plates/stamp.png" alt="Done"></td></tr>
+      <tr><td>No. 007</td><td>Outfit engine, one a day</td><td>Aya</td><td class="status"><img src="assets/plates/stamp.png" alt="Done"></td></tr>
+      <tr><td>No. 008</td><td>Score outfits, swap a piece</td><td>Nada</td><td class="status"><img src="assets/plates/stamp.png" alt="Done"></td></tr>
+      <tr><td>No. 009</td><td>Weather and calendar sources</td><td>Omar</td><td class="status"><img src="assets/plates/stamp.png" alt="Done"></td></tr>
+      <tr><td>No. 010</td><td>Filters, settings, wear log</td><td>Malk</td><td class="status"><img src="assets/plates/stamp.png" alt="Done"></td></tr>
+      <tr><td>No. 011</td><td>Today, Filters, Settings</td><td>Marwan</td><td class="status"><img src="assets/plates/stamp.png" alt="Done"></td></tr>
+    </tbody>
+  </table>
+  <p class="abs backlog-note" style="top:84%">FR-05 TO FR-11 BUILT. CARRIED TO SPRINT 3: CUT-OUT ON A REAL IPHONE</p>
+  <img class="abs garment" src="assets/plates/shirt.png" alt="The white shirt from the demo wardrobe, cut out by the app">
+  <div class="tag mint" aria-hidden="true"><div class="tag-shape"></div><div class="tag-hole"></div><span class="tag-text">No. 001</span></div>
+</section>
+
+<!-- 2. Counter staff -->
+<section class="slide" id="s2" aria-label="Team">
+  <h2 class="abs display head">Who took each line of the order</h2>
+  <p class="abs kicker-line">TEAM 2   CSCE 3701   SPRINT 2</p>
+  <div class="abs dash rule-top"></div>
+  <div class="staff">
+    <div class="card"><div class="hang"></div><div class="t"><div class="shape" style="background:var(--outer)"></div><i></i><span>Aya Noaman</span></div>
+      <ul><li>The shared contracts and the plug-in registry, first</li><li>OutfitEngine: filters, then recommenders, then a check</li><li>Today's outfit survives a relaunch</li></ul><p class="ev">a881105, 3e1ebce, aa11da8</p></div>
+    <div class="card"><div class="hang"></div><div class="t"><div class="shape" style="background:var(--bottom)"></div><i></i><span>Nada Salem</span></div>
+      <ul><li>RuleBasedRecommender</li><li>Scoring weights and the 12 by 12 colour table</li><li>Swap choices, new outfit</li><li>200 items under 1 s</li></ul><p class="ev">PR #6</p></div>
+    <div class="card"><div class="hang"></div><div class="t"><div class="shape" style="background:var(--top)"></div><i></i><span>Omar Hassan</span></div>
+      <ul><li>Open-Meteo and WeatherKit sources, location</li><li>Calendar source, English and Arabic keywords</li><li>ContextBuilder: 3 s, saved forecast</li></ul><p class="ev">f86f2b7, 60f5b1a, 9452bf7</p></div>
+    <div class="card"><div class="hang"></div><div class="t"><div class="shape" style="background:var(--shoes)"></div><i></i><span>Malk Metwally</span></div>
+      <ul><li>Season, weather, formality, transport and comfort filters</li><li>Settings saved on the phone</li><li>Wear log in SwiftData</li></ul><p class="ev">PR #7</p></div>
+    <div class="card"><div class="hang"></div><div class="t"><div class="shape" style="background:var(--acc)"></div><i></i><span>Marwan Abouelfotuh</span></div>
+      <ul><li>Today, Filters, Settings, tab bar, dark mode</li><li>Weather and calendar on Today</li><li>Merges, build fixes, UI tests, test plans</li></ul><p class="ev">af8e126, 5c2923b, 590daa7</p></div>
+  </div>
+</section>
+
+<!-- 3. No. 007: one outfit a day -->
+<section class="slide" id="s3" aria-label="No. 007 one outfit a day">
+  <h2 class="abs display head">No. 007  One outfit, every morning</h2>
+  <p class="abs kicker-line">FR-05   FR-08   FR-09   FR-11   AYA, MARWAN</p>
+  <p class="abs pagenum">PICKED UP</p>
+  <div class="abs dash rule-top"></div>
+  <div class="slip" style="left:4.6%; top:27%; width:31%;">
+    <h3>PICKUP SLIP No. 007</h3>
+    <div class="line"><span class="k">Weather</span><span class="lead"></span><span class="v">Open-Meteo, Cairo</span></div>
+    <div class="line"><span class="k">10:00 event</span><span class="lead"></span><span class="v">From the calendar</span></div>
+    <div class="line"><span class="k">Formal event</span><span class="lead"></span><span class="v">Smart, level 4</span></div>
+    <div class="line"><span class="k">Coat</span><span class="lead"></span><span class="v">Below 17°, or rain</span></div>
+    <div class="line"><span class="k">Wear this</span><span class="lead"></span><span class="v">Logged, not repeated</span></div>
+    <p>The yellow ticket says why: the weather, the event that set the formality, and how you travel. One outfit, not a catalogue.</p>
+    <img class="stamp" src="assets/plates/stamp.png" alt="Done">
+  </div>
+  <div class="phone" style="left:40.2%; top:26%; width:16.2%; height:63.5%;"><img src="assets/screens/today-formal.png" alt="Today, a smart day"></div>
+  <div class="phone" style="left:60.6%; top:26%; width:16.2%; height:63.5%;"><img src="assets/screens/today-casual.png" alt="Today, a casual day"></div>
+  <div class="phone" style="left:81%; top:26%; width:16.2%; height:63.5%;"><img src="assets/screens/worn.png" alt="Worn today"></div>
+  <p class="cap" style="left:40.2%; top:90.6%; width:16.2%;">Smart day</p>
+  <p class="cap" style="left:60.6%; top:90.6%; width:16.2%;">Casual, on foot</p>
+  <p class="cap" style="left:81%; top:90.6%; width:16.2%;">Worn</p>
+</section>
+
+<!-- 4. No. 008: swap and new outfit -->
+<section class="slide" id="s4" aria-label="No. 008 swap and new outfit">
+  <h2 class="abs display head">No. 008  Swap a piece, or start again</h2>
+  <p class="abs kicker-line">FR-06   FR-07   NFR-05   NADA</p>
+  <p class="abs pagenum">PICKED UP</p>
+  <div class="abs dash rule-top"></div>
+  <div class="phone" style="left:4.6%; top:26%; width:16.2%; height:63.5%;"><img src="assets/screens/swap-sheet.png" alt="Swap the top"></div>
+  <div class="phone" style="left:23.4%; top:26%; width:16.2%; height:63.5%;"><img src="assets/screens/today-casual.png" alt="After New outfit"></div>
+  <div class="slip" style="left:44%; top:27%; width:51.4%;">
+    <h3>HOW THE RULES SCORE AN OUTFIT</h3>
+    <div class="line"><span class="k">Item</span><span class="lead"></span><span class="v">0.4 warmth + 0.3 formality fit</span></div>
+    <div class="line"><span class="k"></span><span class="lead" style="border:0"></span><span class="v">+ 0.2 comfort + 0.1 freshness</span></div>
+    <div class="line"><span class="k">Outfit</span><span class="lead"></span><span class="v">0.7 items + 0.3 colour pairs</span></div>
+    <div class="line"><span class="k">Shortlist</span><span class="lead"></span><span class="v">5 per slot, 625 at most</span></div>
+    <div class="line"><span class="k">Swap</span><span class="lead"></span><span class="v">Next 3 for that slot</span></div>
+    <div class="line"><span class="k">New outfit</span><span class="lead"></span><span class="v">Never one shown today</span></div>
+    <p>Colours read from a 12 by 12 table: any colour with a neutral scores 1, clashes such as red with pink score 0.2. A test with 200 generated items picks an outfit in well under a second.</p>
+    <img class="stamp" src="assets/plates/stamp.png" alt="Done">
+  </div>
+</section>
+
+<!-- 5. Inside the engine -->
+<section class="slide" id="s5" aria-label="The outfit pipeline">
+  <h2 class="abs display head">Inside the engine: a pipeline</h2>
+  <p class="abs kicker-line">DESIGN SPEC 2.2   AYA, MALK, NADA</p>
+  <div class="abs dash rule-top"></div>
+  <div class="pipe">
+    <div class="st"><i>STAGE 1</i><b>Candidates</b>Top, bottom, shoes. A coat too below 17° or at 50% rain, if you own one.</div>
+    <div class="arrow">→</div>
+    <div class="st filter"><i>STAGE 2  FILTER 10</i><b>Season</b>December is winter</div>
+    <div class="arrow">→</div>
+    <div class="st filter"><i>FILTER 20</i><b>Weather</b>Warmth within 1 of the target</div>
+    <div class="arrow">→</div>
+    <div class="st filter"><i>FILTER 30</i><b>Formality</b>Within 1 of the day's level</div>
+    <div class="arrow">→</div>
+    <div class="st filter"><i>FILTER 40</i><b>Transport, comfort</b>On foot: no shoes below comfort 3</div>
+    <div class="arrow">→</div>
+    <div class="st"><i>STAGE 3</i><b>Recommenders</b>Highest priority first. Rule-based is last and always answers.</div>
+    <div class="arrow">→</div>
+    <div class="st"><i>CHECK</i><b>Today's outfit</b>One item per slot, from the candidates, not excluded. Saved for the day.</div>
+  </div>
+  <div class="rules">
+    <div class="slip"><h3>NEVER AN EMPTY SLOT</h3>A filter that would leave a slot empty is skipped for that slot, so you always get an outfit if you own a top, a bottom and shoes.</div>
+    <div class="slip"><h3>NO WAITING ON AI</h3>Any recommender above the last gets 1.5 seconds. A slow, failed or invalid answer goes to the next one, so the app works offline.</div>
+    <div class="slip"><h3>NO DEAD END</h3>If every combination was shown today or worn this week, those rules are dropped one at a time rather than show nothing.</div>
+  </div>
+</section>
+
+<!-- 6. No. 009: weather and calendar -->
+<section class="slide" id="s6" aria-label="No. 009 weather and calendar">
+  <h2 class="abs display head">No. 009  The weather and the calendar</h2>
+  <p class="abs kicker-line">FR-08   FR-11   NFR-03   NFR-07   OMAR</p>
+  <p class="abs pagenum">PICKED UP</p>
+  <div class="abs dash rule-top"></div>
+  <div class="slip" style="left:4.6%; top:27%; width:51.4%;">
+    <h3>WHERE THE DAY COMES FROM</h3>
+    <div class="line"><span class="k">Weather</span><span class="lead"></span><span class="v">Open-Meteo, free, no key</span></div>
+    <div class="line"><span class="k">Location sent</span><span class="lead"></span><span class="v">2 decimals, about 1 km</span></div>
+    <div class="line"><span class="k">Each source</span><span class="lead"></span><span class="v">3 s, then the saved forecast</span></div>
+    <div class="line"><span class="k">Slow first fix</span><span class="lead"></span><span class="v">Asked again, twice</span></div>
+    <div class="line"><span class="k">Calendar</span><span class="lead"></span><span class="v">Read on the phone only</span></div>
+    <div class="line"><span class="k">Keywords</span><span class="lead"></span><span class="v">English and Arabic lists</span></div>
+    <p>Checked in the Simulator set to Cairo against a direct call to Open-Meteo: it matched, within rounding. With calendar access refused, the outfit still comes, and the ticket says why.</p>
+    <img class="stamp" src="assets/plates/stamp.png" alt="Done">
+  </div>
+  <div class="phone" style="left:60.6%; top:26%; width:16.2%; height:63.5%;"><img src="assets/screens/today-formal.png" alt="Weather and event on the ticket"></div>
+  <div class="phone" style="left:81%; top:26%; width:16.2%; height:63.5%;"><img src="assets/screens/calendar-denied.png" alt="Calendar refused, with a note"></div>
+  <p class="cap" style="left:60.6%; top:90.6%; width:16.2%;">Both sources</p>
+  <p class="cap" style="left:81%; top:90.6%; width:16.2%;">Calendar refused</p>
+</section>
+
+<!-- 7. No. 010: filters, settings, wear log -->
+<section class="slide" id="s7" aria-label="No. 010 filters settings wear log">
+  <h2 class="abs display head">No. 010  Your filters, your settings</h2>
+  <p class="abs kicker-line">FR-09   FR-10   FR-22   NFR-02   NFR-06   MALK, MARWAN</p>
+  <p class="abs pagenum">PICKED UP</p>
+  <div class="abs dash rule-top"></div>
+  <div class="phone" style="left:4.6%; top:26%; width:16.2%; height:63.5%;"><img src="assets/screens/filters.png" alt="Today's filters"></div>
+  <div class="phone" style="left:23.4%; top:26%; width:16.2%; height:63.5%;"><img src="assets/screens/settings.png" alt="Settings"></div>
+  <div class="slip" style="left:44%; top:27%; width:51.4%;">
+    <h3>PICKUP SLIP No. 010</h3>
+    <div class="line"><span class="k">On foot, transit</span><span class="lead"></span><span class="v">Comfortable shoes only</span></div>
+    <div class="line"><span class="k">Comfort high</span><span class="lead"></span><span class="v">Nothing below 3</span></div>
+    <div class="line"><span class="k">Formality</span><span class="lead"></span><span class="v">Auto, or 1 to 5</span></div>
+    <div class="line"><span class="k">No repeat</span><span class="lead"></span><span class="v">0 to 30 days, 7 by default</span></div>
+    <div class="line"><span class="k">AI suggestions</span><span class="lead"></span><span class="v">Off, consent first</span></div>
+    <div class="line"><span class="k">Kept on the phone</span><span class="lead"></span><span class="v">Survives a relaunch</span></div>
+    <p>Settings sit in UserDefaults, the wear log and today's outfit in SwiftData. The consent sentence names exactly what Gemini would get, and what never leaves the phone.</p>
+    <img class="stamp" src="assets/plates/stamp.png" alt="Done">
+  </div>
+</section>
+
+<!-- 8. Dark mode, accessibility -->
+<section class="slide" id="s8" aria-label="Dark mode and accessibility">
+  <h2 class="abs display head">After hours: dark mode</h2>
+  <p class="abs kicker-line">NFR-09   MARWAN</p>
+  <p class="abs pagenum">PICKED UP</p>
+  <div class="abs dash rule-top"></div>
+  <div class="phone" style="left:4.6%; top:26%; width:16.2%; height:63.5%;"><img src="assets/screens/today-dark.png" alt="Today in dark mode"></div>
+  <div class="phone" style="left:23.4%; top:26%; width:16.2%; height:63.5%;"><img src="assets/screens/wardrobe-dark.png" alt="Wardrobe in dark mode"></div>
+  <div class="slip" style="left:44%; top:27%; width:51.4%;">
+    <h3>PICKUP SLIP No. 011</h3>
+    <div class="line"><span class="k">Every colour</span><span class="lead"></span><span class="v">A light and a dark value</span></div>
+    <div class="line"><span class="k">Tags, day ticket</span><span class="lead"></span><span class="v">Stay paper, dark print</span></div>
+    <div class="line"><span class="k">VoiceOver</span><span class="lead"></span><span class="v">Every control labelled</span></div>
+    <div class="line"><span class="k">Dynamic Type</span><span class="lead"></span><span class="v">Tags capped at Large</span></div>
+    <div class="line"><span class="k">Touch targets</span><span class="lead"></span><span class="v">44 points or more</span></div>
+    <p>The counter turns dark wood, receipt paper dims, and ink turns light. The pastel tags are paper, so they keep their colour and their print stays dark. VoiceOver reads "Formality 4 of 5", not "4".</p>
+    <img class="stamp" src="assets/plates/stamp.png" alt="Done">
+  </div>
+</section>
+
+<!-- 9. The microkernel, now -->
+<section class="slide" id="s9" aria-label="High-level design, Sprint 2">
+  <h2 class="abs display head">The microkernel, now</h2>
+  <p class="abs kicker-line">ARCHITECTURE   DESIGN SPEC 1.1 AND 1.2</p>
+  <div class="abs dash rule-top"></div>
+  <div class="mk">
+    <div class="mk-band"><span class="bname">Host app<small>SwiftUI screens (MVVM) and the composition root</small></span>
+      <div class="mk-row"><div class="mk-c"><span class="s1">S1</span><b>Wardrobe and item screens</b>Grid, detail, New item</div><div class="mk-c"><span class="s2">S2</span><b>Today screen</b>The day's outfit, swap, wear</div><div class="mk-c"><span class="s2">S2</span><b>Filters, Settings</b>Filters, AI consent</div><div class="mk-c"><span class="s1">S1</span><b>QuickdressApp</b>Creates and registers every plug-in</div></div>
+    </div>
+    <div class="mk-band"><span class="bname">Core system, the kernel<small>QuickdressCore, Foundation only</small></span>
+      <div class="mk-row"><div class="mk-c"><span class="s1">S1</span><b>WardrobeManager</b>Validates and saves items</div><div class="mk-c"><span class="s1">S1</span><b>EventBus</b>Publish and subscribe</div><div class="mk-c"><span class="s2">S2</span><b>PluginRegistry</b>Picks plug-ins by priority</div><div class="mk-c"><span class="s2">S2</span><b>ContextBuilder</b>Weather and calendar</div><div class="mk-c"><span class="s2">S2</span><b>OutfitEngine</b>Filter pipeline, then recommenders</div><div class="mk-c"><span class="s2">S2</span><b>SettingsManager</b>Filters, AI consent</div></div>
+      <div class="mk-row"><div class="mk-if"><span class="s1">S1</span><i>«interface»</i>ImageSource</div><div class="mk-if"><span class="s1">S1</span><i>«interface»</i>ItemStore</div><div class="mk-if"><span class="s1">S1</span><i>«interface»</i>PhotoStore</div><div class="mk-if"><span class="s2">S2</span><i>«interface»</i>PreferencesStore</div><div class="mk-if"><span class="s2">S2</span><i>«interface»</i>ContextSource</div><div class="mk-if"><span class="s2">S2</span><i>«interface»</i>OutfitFilter</div><div class="mk-if"><span class="s2">S2</span><i>«interface»</i>Recommender</div></div>
+    </div>
+    <div class="mk-band"><span class="bname">Plug-ins<small>each realises one contract and never calls another plug-in</small></span>
+      <div class="mk-row"><div class="mk-c"><span class="s1">S1</span><b>Capture</b>Camera, photo library</div><div class="mk-c"><span class="s1">S1</span><b>Storage</b>SwiftData, photo files, settings</div><div class="mk-c"><span class="s2">S2</span><b>Context</b>Open-Meteo, calendar</div><div class="mk-c"><span class="s2">S2</span><b>Filters</b>Season, weather, formality, transport</div><div class="mk-c"><span class="s2">S2</span><b>Recommender</b>Rule-based</div><div class="mk-c plan"><b>Gemini</b>Opt-in, Sprint 3</div></div>
+    </div>
+  </div>
+  <p class="abs" style="left:3.4%; right:3.4%; top:87.4%; font-size:32px; line-height:1.32;">Five people built five parts at once against the same contracts, and the screens never name a plug-in (NFR-08). <span style="background:var(--top); border:3px solid var(--ink); padding:0 8px; font-weight:500;">S1</span> Sprint 1 <span style="background:var(--bottom); border:3px solid var(--ink); padding:0 8px; font-weight:500; margin-left:20px;">S2</span> Sprint 2; dashed is planned. WeatherKitSource is written but not registered: it needs a paid developer account.</p>
+</section>
+
+<!-- 10. Sequence: today's outfit -->
+<section class="slide" id="s10" aria-label="Sequence diagram today's outfit">
+  <h2 class="abs display head">Lower-level design: today's outfit</h2>
+  <p class="abs kicker-line">SEQUENCE DIAGRAM   DESIGN SPEC FIGURE 3, AS BUILT</p>
+  <div class="abs dash rule-top"></div>
+  <div class="seq">
+    <div class="life" style="left:130px"></div><div class="lane" style="left:130px">Today ViewModel</div>
+    <div class="life" style="left:415px"></div><div class="lane" style="left:415px">Outfit Engine</div>
+    <div class="life" style="left:700px"></div><div class="lane" style="left:700px">Context Builder</div>
+    <div class="life" style="left:985px"></div><div class="lane" style="left:985px">OpenMeteo Source</div>
+    <div class="life" style="left:1270px"></div><div class="lane" style="left:1270px">EventKit Calendar</div>
+    <div class="life" style="left:1555px"></div><div class="lane" style="left:1555px">ItemStore</div>
+    <div class="life" style="left:1840px"></div><div class="lane" style="left:1840px">Outfit Filters ×4</div>
+    <div class="life" style="left:2125px"></div><div class="lane" style="left:2125px">RuleBased Recommender</div>
+    <div class="life" style="left:2410px"></div><div class="lane" style="left:2410px">EventBus</div>
+
+    <div class="msg r" style="left:130px; width:285px; top:170px"></div><div class="lbl" style="left:146px; top:128px">1  today()</div>
+    <div class="msg r" style="left:415px; width:285px; top:232px"></div><div class="lbl" style="left:431px; top:190px">2  buildContext(date)</div>
+    <div class="msg r" style="left:700px; width:285px; top:294px"></div><div class="lbl" style="left:716px; top:252px">3  contribute, 3 s</div>
+    <div class="msg l ret" style="left:700px; width:285px; top:356px"></div><div class="lbl" style="left:716px; top:314px">4  forecast</div>
+    <div class="msg r" style="left:700px; width:570px; top:418px"></div><div class="lbl" style="left:1001px; top:376px">5  contribute, 3 s</div>
+    <div class="msg l ret" style="left:700px; width:570px; top:480px"></div><div class="lbl" style="left:1001px; top:438px">6  today's events</div>
+    <div class="msg l ret" style="left:415px; width:285px; top:542px"></div><div class="lbl" style="left:431px; top:500px">7  day context</div>
+    <div class="msg r" style="left:415px; width:1140px; top:604px"></div><div class="lbl" style="left:1001px; top:562px">8  fetchItems, fetchWearLog</div>
+    <div class="msg r" style="left:415px; width:1425px; top:666px"></div><div class="lbl" style="left:1571px; top:624px">9  apply(candidates), in order</div>
+    <div class="msg r" style="left:415px; width:1710px; top:728px"></div><div class="lbl" style="left:1856px; top:686px">10  recommend(request)</div>
+    <div class="msg l ret" style="left:415px; width:1710px; top:790px"></div><div class="lbl" style="left:1856px; top:748px">11  outfit</div>
+    <div class="self" style="left:415px; top:820px"></div><div class="lbl" style="left:499px; top:804px">12  check the answer</div>
+    <div class="msg r" style="left:415px; width:1140px; top:912px"></div><div class="lbl" style="left:1001px; top:870px">13  saveDay(outfit)</div>
+    <div class="msg r" style="left:415px; width:1995px; top:974px"></div><div class="lbl" style="left:2141px; top:932px">14  outfitGenerated</div>
+    <div class="msg l ret" style="left:130px; width:285px; top:1036px"></div><div class="lbl" style="left:146px; top:994px">15  day plan</div>
+  </div>
+</section>
+
+<!-- 11. Testing method -->
+<section class="slide" id="s11" aria-label="Testing method">
+  <h2 class="abs display head">How every piece was inspected</h2>
+  <p class="abs kicker-line">TESTING METHOD</p>
+  <div class="abs dash rule-top"></div>
+  <table class="form" style="top:25.5%; height:auto; width:93.2%; font-size:36px; line-height:1.34;">
+    <colgroup><col style="width:24%"><col style="width:52%"><col style="width:24%"></colgroup>
+    <thead><tr><th style="height:96px">LEVEL</th><th>WHAT IT CHECKS</th><th>TOOL</th></tr></thead>
+    <tbody>
+      <tr><td style="padding:16px 24px">Unit, white box</td><td style="padding:16px 24px">The engine with fake sources, filters and recommenders that fail, stall or answer wrongly; scoring; stores</td><td style="padding:16px 24px">XCTest, swift test</td></tr>
+      <tr><td style="padding:16px 24px">Black box rules</td><td style="padding:16px 24px">Weather bands at 9.9, 10, 16.9 and 17°; rain at 49 and 50%; no-repeat of 0; Arabic keywords with vowel marks</td><td style="padding:16px 24px">XCTest</td></tr>
+      <tr><td style="padding:16px 24px">End to end</td><td style="padding:16px 24px">8 flows on the real screens, offline: add, cancel, edit and delete, wardrobe filters, empty Today, swap and wear, today's filters, consent</td><td style="padding:16px 24px">XCUITest</td></tr>
+      <tr><td style="padding:16px 24px">Manual system</td><td style="padding:16px 24px">The Simulator set to Cairo against a direct Open-Meteo call; calendar refused and allowed; the scripted demo run</td><td style="padding:16px 24px">Simulator</td></tr>
+      <tr><td style="padding:16px 24px">Every change</td><td style="padding:16px 24px">All package tests, the app build and the app's unit tests on every push</td><td style="padding:16px 24px">GitHub Actions</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- 12. Test results -->
+<section class="slide" id="s12" aria-label="Test results">
+  <h2 class="abs display head">The inspection receipt</h2>
+  <p class="abs kicker-line">TEST RESULTS   1 DEC 2026</p>
+  <div class="abs dash rule-top"></div>
+  <div class="receipt" style="left:4.6%; top:26%; width:41%;">
+    <p class="center" style="text-align:left">AUTOMATED TESTS</p>
+    <div class="dash"></div>
+    <div class="row"><span>QuickdressCore</span><span class="lead"></span><span>114</span></div>
+    <div class="row"><span>StoragePlugins</span><span class="lead"></span><span>17</span></div>
+    <div class="row"><span>CapturePlugins</span><span class="lead"></span><span>7</span></div>
+    <div class="row"><span>RecommenderPlugins</span><span class="lead"></span><span>31</span></div>
+    <div class="row"><span>ContextPlugins</span><span class="lead"></span><span>20</span></div>
+    <div class="row"><span>App view models</span><span class="lead"></span><span>62</span></div>
+    <div class="row"><span>End-to-end UI</span><span class="lead"></span><span>8</span></div>
+    <div class="dash"></div>
+    <div class="row total"><span>TOTAL</span><span class="lead"></span><span>259 passed</span></div>
+    <div class="row total"><span>FAILURES</span><span class="lead"></span><span>0</span></div>
+    <img src="assets/plates/stamp.png" alt="Done" style="position:absolute; right:30px; top:24px; width:230px;">
+  </div>
+  <div class="receipt" style="left:49.4%; top:26%; width:46%; padding-bottom:200px; font-size:38px;">
+    <p class="center">DEFECTS FOUND AND FIXED</p>
+    <div class="dash"></div>
+    <div class="row"><span>D1 part C clashed with step 0</span><span class="lead"></span><span>merged</span></div>
+    <div class="row"><span>D2 ContextBuilder did not build</span><span class="lead"></span><span>let to var</span></div>
+    <div class="row"><span>D3 OutfitEngine did not build</span><span class="lead"></span><span>try moved</span></div>
+    <div class="row"><span>D4 settings leaked into UI tests</span><span class="lead"></span><span>in memory</span></div>
+    <div class="row"><span>D5 "offline" on a slow first fix</span><span class="lead"></span><span>retried</span></div>
+    <div class="row"><span>D6 worn outfit faded out</span><span class="lead"></span><span>fixed</span></div>
+    <div class="dash"></div>
+    <p class="center">STILL TO RUN</p>
+    <div class="row"><span>NFR-04, five new users</span><span class="lead"></span><span>planned</span></div>
+    <div class="row"><span>NFR-02, Proxyman</span><span class="lead"></span><span>planned</span></div>
+    <img src="assets/plates/stamp-fixed.png" alt="Fixed" style="position:absolute; right:34px; bottom:34px; width:250px;">
+  </div>
+</section>
+
+<!-- 13. Retrospective -->
+<section class="slide" id="s13" aria-label="Sprint retrospective">
+  <h2 class="abs display head">Notes from the counter</h2>
+  <p class="abs kicker-line">SPRINT RETROSPECTIVE</p>
+  <div class="abs dash rule-top"></div>
+  <div class="slip notes">
+    <div><h3>WENT WELL</h3><ul class="done">
+      <li>Shared contracts first let five people build five parts at once</li>
+      <li>Real weather and calendar, free, with no key and no server</li>
+      <li>The app always gives an outfit, offline or with access refused</li>
+      <li>259 automated tests, 0 failures</li></ul></div>
+    <div><h3>TO IMPROVE</h3><ul>
+      <li>Two pushes to main did not compile; build in Xcode first</li>
+      <li>One part was written without Xcode, so it was never built</li>
+      <li>The filters arrived with no tests</li>
+      <li>Most parts landed on the last day</li></ul></div>
+    <div><h3>NEXT SPRINT</h3><ul>
+      <li>Branch protection: CI must pass before a merge</li>
+      <li>Run NFR-04 with five people, and the Proxyman check</li>
+      <li>Tests for the filters; remove the stand-in engine</li>
+      <li>FR-12, then Gemini (FR-22), on a real iPhone</li></ul></div>
+  </div>
+</section>
+
+<!-- 14. Where everything is -->
+<section class="slide" id="s14" aria-label="Where everything is">
+  <h2 class="abs display head">Where everything is</h2>
+  <p class="abs kicker-line">REPOSITORY, DOCUMENTS, DEMO</p>
+  <div class="abs dash rule-top"></div>
+  <div class="slip" style="left:4.6%; top:27%; width:90.8%; font-size:44px; line-height:1.7;">
+    <h3>THE PAPERWORK</h3>
+    <div class="line"><span class="k">Code</span><span class="lead"></span><span class="v">github.com/OmarHassan4007/Quickdress</span></div>
+    <div class="line"><span class="k">Specifications</span><span class="lead"></span><span class="v">Requirements and Design, in the repository</span></div>
+    <div class="line"><span class="k">Demo video</span><span class="lead"></span><span class="v">Milestone 3/Demo, 2 minutes</span></div>
+    <div class="line"><span class="k">Test plans</span><span class="lead"></span><span class="v">Test plans/, NFR-04 and NFR-02</span></div>
+    <div class="line"><span class="k">Screenshots</span><span class="lead"></span><span class="v">Design/App screenshots, light and dark</span></div>
+    <div class="line"><span class="k">Backlog</span><span class="lead"></span><span class="v">Jira, linked in the submission</span></div>
+  </div>
+</section>
+
+<!-- 15. The next order -->
+<section class="slide" id="s15" aria-label="Sprint 3 order">
+  <h2 class="abs display s1-title" style="top:7.9%">Quickdress  Sprint 3</h2>
+  <p class="abs s1-order">ORDER No. 003   OPEN</p>
+  <div class="abs dash s1-rule" style="width:93.2%"></div>
+  <table class="form" style="width:93.2%; height:auto;">
+    <colgroup><col style="width:13%"><col style="width:52%"><col style="width:20%"><col style="width:15%"></colgroup>
+    <thead><tr><th style="height:120px">ITEM</th><th>STORY</th><th>REQ.</th><th>STATUS</th></tr></thead>
+    <tbody>
+      <tr><td style="height:112px">No. 012</td><td>Five new users, and the Proxyman check</td><td>NFR-04, 02</td><td class="stamped"><img src="assets/plates/stamp-open.png" alt="Open"></td></tr>
+      <tr><td style="height:112px">No. 013</td><td>Cut-out and suggestions on a real iPhone</td><td>FR-13, FR-17</td><td class="stamped"><img src="assets/plates/stamp-open.png" alt="Open"></td></tr>
+      <tr><td style="height:112px">No. 014</td><td>Save outfits you like</td><td>FR-12</td><td class="stamped"><img src="assets/plates/stamp-open.png" alt="Open"></td></tr>
+      <tr><td style="height:112px">No. 015</td><td>AI suggestions with Gemini, opt-in</td><td>FR-22</td><td class="stamped"><img src="assets/plates/stamp-open.png" alt="Open"></td></tr>
+      <tr><td style="height:112px">No. 016</td><td>Filter tests; drop the stand-in engine</td><td>Quality</td><td class="stamped"><img src="assets/plates/stamp-open.png" alt="Open"></td></tr>
+    </tbody>
+  </table>
+  <p class="abs display" style="left:4.6%; top:83%; font-size:96px;">Questions?</p>
+</section>
+
+</main>
+<script>
+  // Fit each 2688 x 1520 sheet to the window when presenting; captures run at full size.
+  function fit() {
+    const s = Math.min(window.innerWidth / 2688, 1);
+    document.querySelectorAll('.slide').forEach(el => {
+      el.style.transform = s < 1 ? `scale(${s})` : '';
+      el.style.marginBottom = s < 1 ? `${-1520 * (1 - s)}px` : '';
+    });
+  }
+  const q = new URLSearchParams(location.search);
+  if (q.has('capture')) {
+    // Capture mode: one sheet at full size, nothing around it.
+    document.documentElement.style.background = 'none';
+    document.body.style.background = 'none';
+    const deck = document.querySelector('.deck'); deck.style.padding = '0'; deck.style.gap = '0';
+    if (q.has('s')) {
+      const n = parseInt(q.get('s'), 10);
+      document.querySelectorAll('.slide').forEach((el, i) => { if (i + 1 !== n) el.style.display = 'none'; });
+    }
+  } else {
+    addEventListener('resize', fit); fit();
+    document.body.classList.add('presenting');
+    const io = new IntersectionObserver(entries => entries.forEach(e => {
+      if (!e.isIntersecting) return;
+      e.target.querySelectorAll('img[src$="stamp.png"]').forEach((img, i) => {
+        img.style.animationDelay = `${120 + i * 140}ms`; img.classList.add('stamp-in');
+      });
+      io.unobserve(e.target);
+    }), { threshold: 0.55 });
+    document.querySelectorAll('.slide').forEach(el => io.observe(el));
+  }
+</script>
+
+</body>
+</html>
