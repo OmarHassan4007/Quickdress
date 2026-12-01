@@ -11,10 +11,12 @@ Sprint 2 built the daily outfit:
 
 | File | What it is |
 |---|---|
+| `Quickdress_Requirements_Specification.docx` / `.pdf` | Requirements Specification, revision 3, with a change log. Changes since revision 2 are shaded yellow, or start with **Changed in rev. 3**. |
+| `Quickdress_Design_Specification.docx` / `.pdf` | Design Specification, revision 3, with a change log. The new section 8 is the lower-level design as built in Sprint 2: differences from the plan, the new types, a sequence diagram for showing today's outfit, a class diagram, the user interface and the tests. |
 | `Presentation/Quickdress_Sprint2_Presentation.pptx` / `.pdf` | The 15-slide Sprint 2 deck. The .pptx has one image per slide and speaker notes. `Presentation/deck.html` is the source: open it in a browser to present. |
-| `Demo/Quickdress_Sprint2_Demo.mp4` | A 2-minute demo of the app running in the iOS Simulator, with captions. It shows real Open-Meteo weather for Cairo and a real calendar event. |
+| `Demo/Quickdress_Sprint2_Demo.mp4` | A 1 minute 25 second demo of the app running in the iOS Simulator, with captions, played at 1.5 times normal speed. It shows real Open-Meteo weather for Cairo and a real calendar event. |
 
-The test plans for the two checks still to run (NFR-04 usability, NFR-02 Proxyman) are in [`../Test plans`](../Test%20plans). Screenshots are in [`../Design/App screenshots`](../Design/App%20screenshots).
+Revision 2 of both specifications stays in [`../Milestone 2`](../Milestone%202) for comparison. The test plans for the two checks still to run (NFR-04 usability, NFR-02 Proxyman) are in [`../Test plans`](../Test%20plans). Screenshots are in [`../Design/App screenshots`](../Design/App%20screenshots).
 
 ## Test totals
 
