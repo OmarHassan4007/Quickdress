@@ -8,17 +8,58 @@ import QuickdressCore
 struct TodayView: View {
     @Bindable var model: TodayViewModel
     let addItem: AddItemFlow
+    let settings: SettingsViewModel
+    let preferences: any PreferencesStore
+    @State private var showsFilters = false
+    @State private var showsSettings = false
 
     var body: some View {
-        content
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Theme.ground)
-            .task { await model.load() }
-            .sheet(item: $model.swapChoice) { choice in
-                SwapSheet(choice: choice, photo: model.photo(for:)) { item in
-                    Task { await model.choose(item, for: choice.slot) }
+        NavigationStack {
+            content
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Theme.ground)
+                .navigationTitle("")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbarBackground(Theme.ground, for: .navigationBar)
+                .toolbar {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button {
+                            showsFilters = true
+                        } label: {
+                            Image(systemName: "slider.horizontal.3")
+                                .font(.system(size: 18, weight: .semibold))
+                                .foregroundStyle(Theme.ink)
+                        }
+                        .accessibilityLabel("Today's filters")
+                        .accessibilityIdentifier("today.filters")
+                    }
+                    ToolbarItem(placement: .primaryAction) {
+                        Button {
+                            showsSettings = true
+                        } label: {
+                            Image(systemName: "gearshape")
+                                .font(.system(size: 18, weight: .semibold))
+                                .foregroundStyle(Theme.ink)
+                        }
+                        .accessibilityLabel("Settings")
+                        .accessibilityIdentifier("today.settings")
+                    }
                 }
+        }
+        .task { await model.load() }
+        .sheet(item: $model.swapChoice) { choice in
+            SwapSheet(choice: choice, photo: model.photo(for:)) { item in
+                Task { await model.choose(item, for: choice.slot) }
             }
+        }
+        .sheet(isPresented: $showsFilters) {
+            FiltersView(preferences: preferences) {
+                Task { await model.filtersChanged() }
+            }
+        }
+        .sheet(isPresented: $showsSettings) {
+            SettingsView(model: settings)
+        }
     }
 
     @ViewBuilder
@@ -46,10 +87,15 @@ struct TodayView: View {
     private func ready(_ plan: DayPlan) -> some View {
         let ticket = DayTicket(context: plan.context)
         return VStack(spacing: 0) {
-            DayTicketView(ticket: ticket)
-                .padding(.leading, 10)
-                .padding(.trailing, 12)
-                .padding(.top, 6)
+            Button { showsFilters = true } label: {
+                DayTicketView(ticket: ticket)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Opens today's filters")
+            .accessibilityIdentifier("today.ticket")
+            .padding(.leading, 10)
+            .padding(.trailing, 12)
+            .padding(.top, 2)
 
             OutfitBoard(pieces: model.pieces, isWorn: plan.isWorn, photo: model.photo(for:)) { slot in
                 Task { await model.showAlternatives(for: slot) }
@@ -80,7 +126,7 @@ struct TodayView: View {
                     .padding(.top, 6)
                     .accessibilityHint("Shows a different outfit")
             } else {
-                Text("Logged as worn. Quickdress won't repeat it for a week.")
+                Text("Logged as worn. Quickdress won't suggest it again for a while.")
                     .font(.footnote)
                     .foregroundStyle(Theme.secondaryInk)
                     .multilineTextAlignment(.center)
@@ -120,10 +166,10 @@ struct DayTicketView: View {
                 if let note = ticket.offlineNote {
                     Text(note)
                         .font(.ticket(11.5, relativeTo: .caption2, medium: true))
-                        .foregroundStyle(Theme.stamp)
+                        .foregroundStyle(Theme.printStamp)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 3)
-                        .overlay(Rectangle().strokeBorder(Theme.stamp, lineWidth: 1.5))
+                        .overlay(Rectangle().strokeBorder(Theme.printStamp, lineWidth: 1.5))
                         .padding(.top, 2)
                         .accessibilityIdentifier("today.offline")
                 }
@@ -140,7 +186,6 @@ struct DayTicketView: View {
         )
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: spokenTicket))
-        .accessibilityIdentifier("today.ticket")
     }
 
     private var spokenTicket: String {
@@ -160,14 +205,14 @@ private struct DateStamp: View {
     var body: some View {
         Text(text)
             .font(.statement(30, relativeTo: .title))
-            .foregroundStyle(Theme.stamp)
+            .foregroundStyle(Theme.printStamp)
             .lineLimit(1)
             .minimumScaleFactor(0.6)
             .padding(.horizontal, 7)
             .padding(.top, 5)
             .overlay(
                 RoundedRectangle(cornerRadius: 3)
-                    .strokeBorder(Theme.stamp, lineWidth: 2.5)
+                    .strokeBorder(Theme.printStamp, lineWidth: 2.5)
             )
             .rotationEffect(.degrees(-12))
             .opacity(0.9)
@@ -184,7 +229,7 @@ private struct TicketLine: View {
             Text(line.name)
                 .font(.ticket(13.5, relativeTo: .footnote, medium: true))
                 .fixedSize()
-            DottedLeader()
+            DottedLeader(colour: Theme.printInk)
                 .frame(minWidth: 14, maxWidth: 40)
                 .frame(height: 3)
             Text(line.value)
@@ -192,7 +237,7 @@ private struct TicketLine: View {
                 .lineLimit(2)
                 .minimumScaleFactor(0.75)
         }
-        .foregroundStyle(Theme.ink)
+        .foregroundStyle(Theme.printInk)
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 }
@@ -276,7 +321,8 @@ private struct OutfitBoard: View {
             ) { photo(item) }
         }
         .buttonStyle(.plain)
-        .disabled(isWorn)
+        // Not .disabled: that would fade the garments. TodayViewModel ignores swaps once worn.
+        .allowsHitTesting(!isWorn)
         .accessibilityLabel(Text(verbatim: "\(slot.displayName): \(item.accessibilityName), \(item.tagText)"))
         .accessibilityHint(isWorn ? "" : String(localized: "Shows other \(slot.pluralName.lowercased()) to swap in"))
         .accessibilityIdentifier("today.\(slot.rawValue)")

@@ -4,17 +4,16 @@ import RecommenderPlugins
 
 /// Stands in for the real `OutfitEngine` (part A, week 2) so the Today screen works now.
 ///
-/// It uses the real rule-based recommender and logs worn outfits through the item store, but it
-/// skips the context sources and the filters: there is no forecast or calendar yet, and every
-/// item is a candidate. Today's outfit is kept in memory only. Delete this file once
-/// `OutfitEngine` adopts `TodayEngine`.
+/// It uses the real rule-based recommender, logs worn outfits through the item store, and reads
+/// the daily filters and no-repeat period from the preferences store. It skips the context
+/// sources and the filter plug-ins: there is no forecast or calendar yet, every item is a
+/// candidate, and only the formality override changes the scores. Today's outfit is kept in
+/// memory only. Delete this file once `OutfitEngine` adopts `TodayEngine`.
 @MainActor
 final class StandInOutfitEngine: TodayEngine {
-    /// Days a worn outfit is not repeated. `PreferencesStore.noRepeatDays` replaces this in week 2.
-    static let noRepeatDays = 7
-
     private let manager: WardrobeManager
     private let items: any ItemStore
+    private let preferences: any PreferencesStore
     private let bus: EventBus
     private let recommender: RuleBasedRecommender
     private let calendar: Calendar
@@ -28,6 +27,7 @@ final class StandInOutfitEngine: TodayEngine {
     init(
         manager: WardrobeManager,
         items: any ItemStore,
+        preferences: any PreferencesStore,
         bus: EventBus,
         recommender: RuleBasedRecommender = RuleBasedRecommender(),
         calendar: Calendar = .current,
@@ -35,6 +35,7 @@ final class StandInOutfitEngine: TodayEngine {
     ) {
         self.manager = manager
         self.items = items
+        self.preferences = preferences
         self.bus = bus
         self.recommender = recommender
         self.calendar = calendar
@@ -61,6 +62,13 @@ final class StandInOutfitEngine: TodayEngine {
             shownToday = []
             return try generate(from: wardrobe)
         }
+    }
+
+    func regenerate() async throws -> DayPlan {
+        startNewDayIfNeeded()
+        current = nil
+        shownToday = []
+        return try generate(from: try manager.allItems())
     }
 
     func alternatives(for slot: Slot) async throws -> [ClothingItem] {
@@ -107,17 +115,25 @@ final class StandInOutfitEngine: TodayEngine {
         return try plan(for: outfit, wardrobe: wardrobe)
     }
 
+    /// Today's context from the saved filters. The formality is the override when there is one,
+    /// otherwise 2, as on a day with no formal event (Design Specification, Table 5).
     private func makeContext() -> DailyContext {
-        DailyContext(date: now())
+        let filters = preferences.filters
+        let formality = filters.formalityOverride.map { min(max($0, 1), 5) } ?? 2
+        return DailyContext(date: now(), filters: filters, formality: formality)
+    }
+
+    private var noRepeatDays: Int {
+        min(max(preferences.noRepeatDays, 0), 30)
     }
 
     private func makeRequest(from wardrobe: [ClothingItem], slots: [Slot], excludingShown: Bool) throws -> OutfitRequest {
         let context = makeContext()
         let today = calendar.startOfDay(for: now())
-        let since = calendar.date(byAdding: .day, value: -max(Self.noRepeatDays, 14), to: today) ?? today
+        let since = calendar.date(byAdding: .day, value: -max(noRepeatDays, 14), to: today) ?? today
         let log = try items.fetchWearLog(since: since)
 
-        let noRepeatStart = calendar.date(byAdding: .day, value: -Self.noRepeatDays, to: today) ?? today
+        let noRepeatStart = calendar.date(byAdding: .day, value: -noRepeatDays, to: today) ?? today
         var excluded = log.filter { $0.date >= noRepeatStart }.map(\.combination)
         if excludingShown {
             excluded += shownToday

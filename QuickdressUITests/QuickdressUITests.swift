@@ -116,7 +116,7 @@ final class QuickdressUITests: XCTestCase {
     func testTodaysOutfitSwapNewOutfitAndWear() {
         app.launchArguments.append("-sampleWardrobe")
         app.launch()
-        XCTAssertTrue(app.otherElements["today.ticket"].waitForExistence(timeout: 5), "Today opens first with the day ticket")
+        XCTAssertTrue(app.buttons["today.ticket"].waitForExistence(timeout: 5), "Today opens first with the day ticket")
         for slot in ["top", "bottom", "shoes"] {
             XCTAssertTrue(app.buttons["today.\(slot)"].exists, "The outfit has a \(slot)")
         }
@@ -143,5 +143,43 @@ final class QuickdressUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.staticTexts["Not enough to dress you yet"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Add what's missing"].exists)
+    }
+
+    /// TC-07 (FR-10): set today's filters; the ticket shows the new transport mode.
+    func testFiltersChangeTheDayTicket() {
+        app.launchArguments.append("-sampleWardrobe")
+        app.launch()
+        let ticket = app.buttons["today.ticket"]
+        XCTAssertTrue(ticket.waitForExistence(timeout: 5))
+        XCTAssertTrue(ticket.label.contains("Car"), "By car is the default")
+
+        app.buttons["today.filters"].tap()
+        XCTAssertTrue(app.staticTexts["Today's filters"].waitForExistence(timeout: 3))
+        app.buttons["On foot"].tap()
+        app.buttons["Formality 4 of 5"].tap()
+        app.buttons["Apply"].tap()
+
+        XCTAssertTrue(app.buttons["today.ticket"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["today.ticket"].label.contains("On foot"))
+        XCTAssertTrue(app.staticTexts["Dressed smart, as you set it."].exists)
+    }
+
+    /// TC-08 (FR-22, NFR-02): AI suggestions are off until the user turns them on, under the consent text.
+    func testSettingsShowConsentBeforeAI() {
+        app.launch()
+        let settings = app.buttons["today.settings"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 5))
+        settings.tap()
+
+        XCTAssertTrue(app.staticTexts["settings.consentText"].waitForExistence(timeout: 3))
+        let ai = app.switches["settings.ai"]
+        XCTAssertEqual(ai.value as? String, "0", "Off by default")
+        ai.switches.firstMatch.tap()
+        XCTAssertEqual(ai.value as? String, "1")
+
+        let stepper = app.steppers["settings.noRepeat"]
+        XCTAssertEqual(stepper.value as? String, "7 days")
+        stepper.buttons.element(boundBy: 1).tap() // the + half; iOS 26 gives it no "Increment" label
+        XCTAssertEqual(stepper.value as? String, "8 days")
     }
 }

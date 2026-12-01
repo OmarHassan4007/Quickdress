@@ -16,7 +16,7 @@ struct WardrobeFilterBar: View {
                         filter.category = nil
                     }
                     ForEach(QuickdressCore.Category.allCases, id: \.self) { category in
-                        FilterChip(title: category.pluralName, fill: category.tagColour, isSelected: filter.category == category) {
+                        FilterChip(title: category.pluralName, fill: category.tagColour, textColour: Theme.printInk, isSelected: filter.category == category) {
                             filter.category = filter.category == category ? nil : category
                         }
                     }
@@ -72,6 +72,8 @@ struct FilterChip: View {
     var swatch: Color? = nil
     var removable = false
     let fill: Color
+    /// The text colour: `Theme.printInk` on a category's tag colour, which stays light in dark mode.
+    var textColour = Theme.ink
     let isSelected: Bool
     let action: () -> Void
 
@@ -86,12 +88,12 @@ struct FilterChip: View {
                 }
                 Text(title)
                     .font(.ticket(13.5, relativeTo: .subheadline))
-                    .foregroundStyle(Theme.ink)
+                    .foregroundStyle(textColour)
                     .lineLimit(1)
                 if removable {
                     Image(systemName: "xmark")
                         .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(Theme.ink)
+                        .foregroundStyle(textColour)
                         .accessibilityHidden(true)
                 }
             }

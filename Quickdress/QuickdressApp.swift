@@ -10,6 +10,8 @@ struct QuickdressApp: App {
     }
 
     @State private var today: TodayViewModel
+    @State private var settings: SettingsViewModel
+    private let preferences: any PreferencesStore
     @State private var wardrobe: WardrobeViewModel
     @State private var addItem: AddItemFlow
     @State private var tab = AppTab.today
@@ -53,9 +55,19 @@ struct QuickdressApp: App {
             }
             #endif
             try? manager.numberUnnumberedItems()
+            // Part D: register UserDefaultsPreferencesStore here instead of the stand-in.
+            try registry.register(StandInPreferencesStore())
+            let preferences = try registry.requireOne(PreferencesStore.self)
+            self.preferences = preferences
             // Week 2: replace the stand-in with the real OutfitEngine once it adopts TodayEngine.
-            let engine = StandInOutfitEngine(manager: manager, items: try registry.requireOne(ItemStore.self), bus: bus)
+            let engine = StandInOutfitEngine(
+                manager: manager,
+                items: try registry.requireOne(ItemStore.self),
+                preferences: preferences,
+                bus: bus
+            )
             _today = State(initialValue: TodayViewModel(engine: engine, manager: manager, bus: bus))
+            _settings = State(initialValue: SettingsViewModel(preferences: preferences, bus: bus))
             _wardrobe = State(initialValue: WardrobeViewModel(manager: manager, bus: bus))
             _addItem = State(initialValue: AddItemFlow(sources: sources, manager: manager))
         } catch {
@@ -66,7 +78,7 @@ struct QuickdressApp: App {
     var body: some Scene {
         WindowGroup {
             TabView(selection: $tab) {
-                TodayView(model: today, addItem: addItem)
+                TodayView(model: today, addItem: addItem, settings: settings, preferences: preferences)
                     .tabItem { Label("Today", systemImage: "calendar") }
                     .tag(AppTab.today)
                     .toolbarBackground(Theme.ground, for: .tabBar)
@@ -96,8 +108,6 @@ struct QuickdressApp: App {
                     Text("Try another photo.")
                 }
                 .tint(Theme.ink)
-                // The ticket look is designed for light mode only so far; dark variants come in Sprint 2.
-                .preferredColorScheme(.light)
         }
     }
 }

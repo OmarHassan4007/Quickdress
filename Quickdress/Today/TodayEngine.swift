@@ -29,6 +29,8 @@ protocol TodayEngine: AnyObject {
     func today() async throws -> DayPlan
     /// A different whole outfit, not one already shown today (FR-07).
     func newOutfit() async throws -> DayPlan
+    /// Chooses today's outfit again from scratch, after the daily filters changed (FR-10).
+    func regenerate() async throws -> DayPlan
     /// Other items for one slot, best first, keeping the rest of the outfit (FR-06).
     func alternatives(for slot: Slot) async throws -> [ClothingItem]
     /// Puts `item` in `slot` and returns the changed outfit (FR-06).

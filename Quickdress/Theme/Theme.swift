@@ -6,16 +6,25 @@ import QuickdressCore
 /// The claim-ticket look: colours, type and the category tag colours.
 /// See Design/Add item interface, section 1.
 enum Theme {
-    static let ground = Color(hex: 0xF3F1EC)
-    static let ink = Color(hex: 0x141414)
-    static let secondaryInk = Color(hex: 0x57534C)
-    static let paper = Color(hex: 0xFCFBF8)
-    static let stamp = Color(hex: 0xC2185B)
-    static let buttonOff = Color(hex: 0xD9D5CD)
-    static let buttonOffInk = Color(hex: 0x5F5B54)
+    // Each colour has a light and a dark value. In dark mode the counter is dark wood-brown,
+    // receipt paper is a dim warm grey, and ink turns light. Paper tags and the day ticket keep
+    // their colours: they are physical paper, so text printed on them uses `printInk`.
+    static let ground = Color(light: 0xF3F1EC, dark: 0x1C1A17)
+    static let ink = Color(light: 0x141414, dark: 0xEEEAE3)
+    static let secondaryInk = Color(light: 0x57534C, dark: 0xABA59A)
+    static let paper = Color(light: 0xFCFBF8, dark: 0x2B2824)
+    static let stamp = Color(light: 0xC2185B, dark: 0xEC6A97)
+    static let buttonOff = Color(light: 0xD9D5CD, dark: 0x3A3732)
+    static let buttonOffInk = Color(light: 0x5F5B54, dark: 0xA39D92)
     static let blankTag = Color(hex: 0xFCFBF8)
-    static let rule = Color(hex: 0xD8D4CC)
+    static let rule = Color(light: 0xD8D4CC, dark: 0x3D3934)
     static let string = Color(hex: 0xB59E70)
+    /// Text on the stub and on anything filled with ink: white in light mode, the counter in dark.
+    static let onInk = Color(light: 0xFFFFFF, dark: 0x1C1A17)
+    /// Ink printed on paper tags and the day ticket, which stay light in both modes.
+    static let printInk = Color(hex: 0x141414)
+    /// Stamp ink on paper tags and the day ticket.
+    static let printStamp = Color(hex: 0xC2185B)
     /// The canary card stock of the day ticket on Today.
     static let dayTicket = Color(hex: 0xF6E27A)
 
@@ -42,6 +51,13 @@ extension Font {
 }
 
 extension Color {
+    /// A colour that follows the light or dark appearance.
+    init(light: UInt32, dark: UInt32) {
+        self.init(uiColor: UIColor { traits in
+            UIColor(Color(hex: traits.userInterfaceStyle == .dark ? dark : light))
+        })
+    }
+
     init(hex: UInt32) {
         self.init(
             red: Double((hex >> 16) & 0xFF) / 255,

@@ -23,6 +23,11 @@ final class FakeTodayEngine: TodayEngine {
         return try result.get()
     }
 
+    func regenerate() async throws -> DayPlan {
+        calls.append("regenerate")
+        return try result.get()
+    }
+
     func alternatives(for slot: Slot) async throws -> [ClothingItem] {
         calls.append("alternatives(\(slot))")
         return options
@@ -136,5 +141,20 @@ final class TodayViewModelTests: XCTestCase {
         }
 
         XCTAssertNotNil(model.plan, "Saving the missing piece brings up an outfit")
+    }
+
+    func testChangedFiltersChooseAgain() async {
+        let (model, engine, _) = makeModel(.success(plan([shirt, chinos, loafers])))
+        await model.load()
+        await model.filtersChanged()
+        XCTAssertEqual(engine.calls, ["today", "regenerate"])
+    }
+
+    func testChangedFiltersKeepAWornOutfit() async {
+        let (model, engine, _) = makeModel(.success(plan([shirt, chinos, loafers])))
+        await model.load()
+        await model.wearThis()
+        await model.filtersChanged()
+        XCTAssertEqual(engine.calls, ["today", "markWorn", "today"], "A worn outfit is only reloaded, not replaced")
     }
 }

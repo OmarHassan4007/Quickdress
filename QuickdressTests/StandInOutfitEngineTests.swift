@@ -16,6 +16,8 @@ final class StandInOutfitEngineTests: XCTestCase {
         ClothingItem(category: category, colour: colour, warmth: 3, formality: formality, comfort: 4, seasons: [.autumn])
     }
 
+    private let preferences = StandInPreferencesStore()
+
     private func makeEngine(_ pieces: [ClothingItem]) throws -> (StandInOutfitEngine, TestWardrobe) {
         let wardrobe = TestWardrobe()
         for item in pieces {
@@ -24,6 +26,7 @@ final class StandInOutfitEngineTests: XCTestCase {
         let engine = StandInOutfitEngine(
             manager: wardrobe.manager,
             items: wardrobe.items,
+            preferences: preferences,
             bus: wardrobe.bus,
             calendar: calendar,
             now: { [unowned self] in self.clock }
@@ -123,5 +126,41 @@ final class StandInOutfitEngineTests: XCTestCase {
         let next = try await engine.today()
 
         XCTAssertNotEqual(next.outfit.pieces[.top], top.id)
+    }
+
+    func testFormalityOverrideChangesThePick() async throws {
+        let tee = piece(.top, .white, formality: 1)
+        let shirt = piece(.top, .white, formality: 5)
+        let (engine, _) = try makeEngine([tee, shirt, piece(.bottom, .beige, formality: 3), piece(.shoes, .black, formality: 3)])
+
+        let casual = try await engine.today()
+        XCTAssertEqual(casual.outfit.pieces[.top], tee.id, "With no override the day is casual (2)")
+
+        preferences.filters.formalityOverride = 5
+        let formal = try await engine.regenerate()
+        XCTAssertEqual(formal.outfit.pieces[.top], shirt.id)
+        XCTAssertEqual(formal.context.formality, 5)
+        XCTAssertEqual(formal.context.filters.formalityOverride, 5)
+    }
+
+    func testRegenerateCanReturnTheSameOutfit() async throws {
+        let (engine, _) = try makeEngine(basics)
+        let first = try await engine.today()
+        let again = try await engine.regenerate()
+        XCTAssertEqual(first.outfit.combination, again.outfit.combination, "Nothing changed, so the best outfit is still the best")
+    }
+
+    func testANoRepeatPeriodOfZeroAllowsYesterdaysOutfit() async throws {
+        // One of each, so yesterday's outfit is the only one there is. With the default 7 days
+        // it would be ruled out; with 0 it may be worn again.
+        preferences.noRepeatDays = 0
+        let (engine, _) = try makeEngine([piece(.top, .white), piece(.bottom, .beige), piece(.shoes, .black)])
+        let worn = try await engine.today()
+        _ = try await engine.markWorn()
+
+        clock = clock.addingTimeInterval(24 * 3600)
+        let tomorrow = try await engine.today()
+
+        XCTAssertEqual(tomorrow.outfit.combination, worn.outfit.combination)
     }
 }

@@ -72,6 +72,16 @@ final class TodayViewModel {
         }
     }
 
+    /// After the daily filters change: choose again, unless today's outfit is already worn,
+    /// in which case only the ticket is refreshed.
+    func filtersChanged() async {
+        if plan?.isWorn == true {
+            await load()
+        } else {
+            await run { try await self.engine.regenerate() }
+        }
+    }
+
     func showAlternatives(for slot: Slot) async {
         guard !isBusy, plan?.isWorn == false else { return }
         do {

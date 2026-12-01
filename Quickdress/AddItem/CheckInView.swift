@@ -132,7 +132,7 @@ struct CheckInView: View {
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                             .padding(.horizontal, 2)
-                            .foregroundStyle(Theme.ink)
+                            .foregroundStyle(isSelected ? Theme.printInk : Theme.ink)
                             .frame(maxWidth: .infinity, minHeight: 40)
                             .background(isSelected ? category.tagColour : Color.clear, in: RoundedRectangle(cornerRadius: 3))
                             .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Theme.ink, lineWidth: isSelected ? 1.5 : 0))

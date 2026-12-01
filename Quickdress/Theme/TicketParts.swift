@@ -42,7 +42,7 @@ struct StubButtonStyle: ButtonStyle {
                 .accessibilityHidden(true)
             }
         }
-        .foregroundStyle(isEnabled ? Color.white : Theme.buttonOffInk)
+        .foregroundStyle(isEnabled ? Theme.onInk : Theme.buttonOffInk)
         .frame(maxWidth: .infinity, minHeight: 54)
         .background(StubShape().fill(isEnabled ? Theme.ink : Theme.buttonOff))
         .opacity(configuration.isPressed ? 0.82 : 1)
@@ -93,10 +93,10 @@ struct TagView: View {
         VStack(alignment: .leading, spacing: 3 * scale) {
             Text(text)
                 .font(.ticket(15 * scale, relativeTo: .caption, medium: true))
-                .foregroundStyle(Theme.ink)
+                .foregroundStyle(Theme.printInk)
                 .lineLimit(1)
                 .fixedSize()
-            Rectangle().fill(Theme.ink).frame(height: 1.2 * scale)
+            Rectangle().fill(Theme.printInk).frame(height: 1.2 * scale)
             if let detail {
                 HStack(spacing: 5 * scale) {
                     Image(systemName: "arrow.triangle.2.circlepath")
@@ -105,7 +105,7 @@ struct TagView: View {
                         .font(.ticket(13 * scale, relativeTo: .caption))
                         .fixedSize()
                 }
-                .foregroundStyle(Theme.ink)
+                .foregroundStyle(Theme.printInk)
                 .padding(.top, 2 * scale)
             }
         }
@@ -334,13 +334,88 @@ struct BlankValue: View {
 
 /// The dotted line between a receipt line's name and its value.
 struct DottedLeader: View {
+    var colour = Theme.ink
+
     var body: some View {
         GeometryReader { proxy in
             Path { path in
                 path.move(to: CGPoint(x: 1.5, y: proxy.size.height / 2))
                 path.addLine(to: CGPoint(x: proxy.size.width, y: proxy.size.height / 2))
             }
-            .stroke(Theme.ink, style: StrokeStyle(lineWidth: 2.4, lineCap: .round, dash: [0, 7.5]))
+            .stroke(colour, style: StrokeStyle(lineWidth: 2.4, lineCap: .round, dash: [0, 7.5]))
         }
+    }
+}
+
+// MARK: - Paper card and ticket segments, shared by Settings and Filters
+
+extension View {
+    /// Lays the view on receipt paper with the paper-card shadow.
+    func onPaper() -> some View {
+        background(
+            RoundedRectangle(cornerRadius: 4)
+                .fill(Theme.paper)
+                .shadow(color: Color(red: 0.16, green: 0.13, blue: 0.09).opacity(0.12), radius: 3, y: 2)
+        )
+    }
+}
+
+/// A row of equal segments on a paper track; the selected one fills ink.
+/// Same look as the warmth, formality and comfort bands in the Wardrobe filter sheet.
+struct TicketSegments<Value: Hashable>: View {
+    struct Option {
+        let value: Value
+        let label: String
+        /// What VoiceOver reads, when the printed label is too short ("1" reads "Formality 1, most casual").
+        var spoken: String?
+    }
+
+    let options: [Option]
+    @Binding var selection: Value
+
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(options, id: \.value) { option in
+                let isSelected = option.value == selection
+                Button {
+                    selection = option.value
+                } label: {
+                    Text(option.label)
+                        .font(.ticket(12.5, relativeTo: .footnote, medium: isSelected))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .foregroundStyle(isSelected ? Theme.paper : Theme.ink)
+                        .padding(.horizontal, 2)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(isSelected ? Theme.ink : Color.clear, in: RoundedRectangle(cornerRadius: 3))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(option.spoken ?? option.label)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+            }
+        }
+        .padding(3)
+        .background(Theme.paper, in: RoundedRectangle(cornerRadius: 4))
+    }
+}
+
+/// A sheet heading in the statement face with an optional trailing control.
+struct SheetHeader<Trailing: View>: View {
+    let title: LocalizedStringKey
+    @ViewBuilder var trailing: Trailing
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(title)
+                .font(.statement(31))
+                .foregroundStyle(Theme.ink)
+                .accessibilityAddTraits(.isHeader)
+            Spacer()
+            trailing
+        }
+        .padding(.horizontal, 24)
+        .padding(.top, 28)
+        .padding(.bottom, 14)
     }
 }
